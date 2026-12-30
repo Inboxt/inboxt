@@ -1,14 +1,15 @@
-import { Badge, Box, Breadcrumbs, Group, Stack, Text, Center } from '@mantine/core';
-import { useHover, useLocalStorage, useLongPress } from '@mantine/hooks';
-import { IconPhotoOff } from '@tabler/icons-react';
+import { Box, Group, Text, Center, VisuallyHidden } from '@mantine/core';
+import { useHover, useLocalStorage } from '@mantine/hooks';
+import { IconAlignLeft, IconMail, IconPhotoOff } from '@tabler/icons-react';
 import { Link } from '@tanstack/react-router';
 import dayjs from 'dayjs';
 
-import { APP_PRIMARY_COLOR } from '@inboxt/common';
+import { LABEL_DOT_RING } from '@inboxt/ui';
 
 import { useContentSelection } from '~context/content-selection';
+import { useLongPressSelect } from '~hooks/useLongPressSelect';
 import { useScreenQuery } from '~hooks/useScreenQuery';
-import { SavedItem } from '~lib/graphql';
+import { SavedItem, SavedItemType } from '~lib/graphql';
 
 import { ItemsOptions } from '../ItemsOptions';
 import { ReaderCheckbox } from '../ReaderCheckbox';
@@ -19,10 +20,17 @@ type ReaderItemProps = {
 	item: SavedItem;
 };
 
+const TYPE_ICON = {
+	[SavedItemType.Newsletter]: { icon: IconMail, color: 'var(--mantine-color-primary-filled)' },
+	[SavedItemType.Article]: { icon: IconAlignLeft, color: 'var(--app-muted)' },
+} as const;
+
 export const ReaderItem = ({ item }: ReaderItemProps) => {
 	const { hovered, ref } = useHover();
 	const { selectedItems, toggleItemSelection, isSelected } = useContentSelection();
-	const isBelowLgScreen = useScreenQuery('lg', 'below');
+	const isBelowMdScreen = useScreenQuery('md', 'below');
+	const TypeIcon = TYPE_ICON[item.type].icon;
+	const typeIconColor = TYPE_ICON[item.type].color;
 
 	const [display] = useLocalStorage({
 		key: 'display',
@@ -31,11 +39,29 @@ export const ReaderItem = ({ item }: ReaderItemProps) => {
 	});
 
 	const selected = isSelected(item.id);
-	const handleLongPress = () => {
-		toggleItemSelection(item);
-	};
+	const longPressHandlers = useLongPressSelect(() => toggleItemSelection(item));
 
-	const longPressHandlers = useLongPress(handleLongPress, { threshold: 800 });
+	const createdAt = dayjs(item.createdAt);
+	const progress = Math.round((item.readingProgress || 0) * 100);
+	const meta = [
+		createdAt.format(createdAt.isSame(new Date(), 'year') ? 'MMM D' : 'MMM D, YYYY'),
+		`${Math.ceil((item.wordCount || 0) / 240)} min`,
+		progress > 0 ? `${progress}% read` : null,
+	]
+		.filter(Boolean)
+		.join(' · ');
+
+	const checkbox = (
+		<ReaderCheckbox
+			aria-label={`Select ${item.title}`}
+			checked={selected}
+			onChange={() => toggleItemSelection(item)}
+			onClick={(e: React.MouseEvent) => {
+				e.preventDefault();
+				e.stopPropagation();
+			}}
+		/>
+	);
 
 	return (
 		<Link
@@ -43,132 +69,82 @@ export const ReaderItem = ({ item }: ReaderItemProps) => {
 			params={{ id: item.id }}
 			search={(prev) => prev}
 			className={classes.item}
+			data-selected={selected || undefined}
+			data-read={item.readAt ? true : undefined}
 			onClick={(e: React.MouseEvent) => {
 				if (selectedItems.length > 0) {
 					e.preventDefault();
 					toggleItemSelection(item);
 				}
 			}}
-			style={{ color: 'inherit', textDecoration: 'none' }}
 			{...longPressHandlers}
 			ref={ref}
 		>
-			<Group wrap="nowrap" maw="100%">
-				{display === 'gallery' ? (
-					<Box pos="relative">
-						<Box className={classes.leadImageWrapper}>
-							{item.leadImage ? (
-								<img src={item.leadImage} alt="" className={classes.leadImage} />
-							) : (
-								<Center className={classes.leadImage}>
-									<IconPhotoOff size={36} color="var(--mantine-color-dimmed)" />
-								</Center>
-							)}
-						</Box>
+			<Group wrap="nowrap" align="flex-start" gap={12} maw="100%">
+				{!isBelowMdScreen && <Box className={classes.selectBox}>{checkbox}</Box>}
 
-						<Box className={classes.checkboxWrapper}>
-							<ReaderCheckbox
-								checked={selected}
-								onChange={() => toggleItemSelection(item)}
-								onClick={(e: React.MouseEvent) => {
-									e.preventDefault();
-									e.stopPropagation();
-								}}
-								px={3}
-							/>
-						</Box>
+				{display === 'gallery' && (
+					<Box className={classes.leadImageWrapper}>
+						{item.leadImage ? (
+							<img src={item.leadImage} alt="" className={classes.leadImage} />
+						) : (
+							<Center className={classes.leadImage}>
+								<IconPhotoOff size={36} color="var(--mantine-color-dimmed)" />
+							</Center>
+						)}
 					</Box>
-				) : (
-					<ReaderCheckbox
-						checked={selected}
-						onChange={() => toggleItemSelection(item)}
-						onClick={(e: React.MouseEvent) => {
-							e.preventDefault();
-							e.stopPropagation();
-						}}
-						px={3}
-					/>
 				)}
 
-				<Stack gap="xs" flex={1} miw={0}>
-					<Breadcrumbs separator="•" mb="-xxs" style={{ flexWrap: 'nowrap' }}>
-						<Text fz="sm" className={classes.text}>
-							{dayjs(item.createdAt).isSame(new Date(), 'year')
-								? dayjs(item.createdAt).format('MMM D')
-								: dayjs(item.createdAt).format('MMMM D, YYYY')}
-						</Text>
+				<Box flex={1} miw={0}>
+					<Box className={classes.meta}>
+						<span className={classes.lead}>
+							{isBelowMdScreen && selectedItems.length > 0 ? (
+								checkbox
+							) : (
+								<TypeIcon size={14} color={typeIconColor} />
+							)}
+						</span>
+						<span>{meta}</span>
+					</Box>
 
-						<Text
-							fz="sm"
-							className={classes.text}
-						>{`${Math.ceil((item.wordCount || 0) / 240)} min`}</Text>
+					{!item.readAt && <VisuallyHidden>Unread</VisuallyHidden>}
 
-						{typeof item.readingProgress === 'number' && item.readingProgress > 0 && (
-							<Text fz="sm" className={classes.text}>
-								{Math.round(item.readingProgress * 100)}% read
-							</Text>
-						)}
-					</Breadcrumbs>
+					<Text lineClamp={2} className={classes.title}>
+						{item.title}
+					</Text>
 
-					<Group wrap="nowrap" gap="md" justify="space-between" pos="relative" miw={0}>
-						<Text
-							fw={item.readAt ? '400' : '700'}
-							lineClamp={1}
-							fz="lg"
-							maw={hovered ? '75%' : 'unset'}
-							c={
-								item.readAt
-									? 'var(--mantine-color-dimmed)'
-									: 'var(--mantine-color-text)'
-							}
-						>
-							{item.title}
-						</Text>
-
-						{hovered && !isBelowLgScreen && (
-							<Group gap="xxxs" visibleFrom="lg" right={0} pos="absolute">
-								<ItemsOptions size="sm" items={[item]} mode="single" />
-							</Group>
-						)}
-					</Group>
-
-					<Text lineClamp={2} mt="-xxxs" fz="md" className={classes.text}>
+					<Text lineClamp={2} className={classes.description}>
 						{item.description ? item.description : item.author}
 					</Text>
 
-					{(item.labels?.length || item.sourceDomain) && (
-						<Group
-							align="center"
-							justify={item.labels?.length ? 'space-between' : 'flex-start'}
-							wrap="nowrap"
-							miw={0}
-						>
-							{item.labels?.length && (
-								<Group wrap="nowrap" gap="xxxs">
-									{item.labels.map(({ id, name, color }) => (
-										<Badge
-											size="xs"
-											radius="sm"
-											key={id}
-											color={color}
-											autoContrast={color !== APP_PRIMARY_COLOR}
-											component="div"
-										>
-											{name}
-										</Badge>
-									))}
-								</Group>
-							)}
+					{Boolean(item.labels?.length || item.sourceDomain) && (
+						<Box className={classes.footer}>
+							{item.labels?.map(({ id, name, color }) => (
+								<span key={id} className={classes.label}>
+									<span
+										className={classes.labelDot}
+										style={{
+											backgroundColor: color,
+											boxShadow: LABEL_DOT_RING,
+										}}
+									/>
+									{name}
+								</span>
+							))}
 
 							{item.sourceDomain && (
-								<Text fz="xs" c="dimmed">
-									{item.sourceDomain}
-								</Text>
+								<span className={classes.domain}>{item.sourceDomain}</span>
 							)}
-						</Group>
+						</Box>
 					)}
-				</Stack>
+				</Box>
 			</Group>
+
+			{hovered && !isBelowMdScreen && selectedItems.length === 0 && (
+				<Group gap={2} wrap="nowrap" className={classes.actions}>
+					<ItemsOptions size="sm" items={[item]} mode="single" />
+				</Group>
+			)}
 		</Link>
 	);
 };

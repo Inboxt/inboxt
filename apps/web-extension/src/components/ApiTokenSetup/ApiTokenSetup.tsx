@@ -1,16 +1,7 @@
-import {
-	Box,
-	Button,
-	Card,
-	Group,
-	PasswordInput,
-	Stack,
-	Text,
-	TextInput,
-	Title,
-} from '@mantine/core';
+import { Button, Card, PasswordInput, Stack, TextInput } from '@mantine/core';
 import { useState, useEffect } from 'react';
 
+import { Screen } from '@/components/Screen';
 import { setApiToken } from '@/utils/token';
 import { getAppUrl, setAppUrl } from '@/utils/url';
 
@@ -58,45 +49,33 @@ export const ApiTokenSetup = ({ onTokenSaved }: ApiTokenSetupProps) => {
 	};
 
 	return (
-		<Box style={{ width: 420 }} p="md">
-			<Stack>
-				<Card>
-					<Stack>
-						<Group justify="space-between">
-							<Title order={5}>Connect your Inboxt instance</Title>
-						</Group>
+		<Screen
+			title="Connect your instance"
+			subtitle="Add your app URL and an API token to start saving from your browser"
+		>
+			<Card p={20}>
+				<Stack gap={14}>
+					<TextInput
+						label="App URL"
+						placeholder="https://your-inboxt-instance.com"
+						description="The address of your Inboxt instance"
+						value={appUrl}
+						onChange={(e) => setAppUrlState(e.currentTarget.value)}
+					/>
 
-						<Text size="sm" c="dimmed">
-							To save content from your browser, you need to configure your App URL
-							and an API token.
-						</Text>
+					<PasswordInput
+						label="API token"
+						placeholder="Paste your API token here"
+						value={token}
+						onChange={(e) => setToken(e.currentTarget.value)}
+						error={error}
+					/>
 
-						<PasswordInput
-							label="API Token"
-							placeholder="Paste your API token here"
-							value={token}
-							onChange={(e) => setToken(e.currentTarget.value)}
-							error={error}
-							size="sm"
-						/>
-
-						<TextInput
-							label="App URL"
-							placeholder="https://your-inboxt-instance.com"
-							description="The URL of your Inboxt instance"
-							value={appUrl}
-							onChange={(e) => setAppUrlState(e.currentTarget.value)}
-							size="sm"
-						/>
-
-						<Group justify="right">
-							<Button onClick={handleSave} loading={saving}>
-								Save settings
-							</Button>
-						</Group>
-					</Stack>
-				</Card>
-			</Stack>
-		</Box>
+					<Button onClick={handleSave} loading={saving} fullWidth>
+						Save settings
+					</Button>
+				</Stack>
+			</Card>
+		</Screen>
 	);
 };

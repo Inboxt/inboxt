@@ -1,21 +1,12 @@
 import { useMutation } from '@apollo/client/react';
-import {
-	Button,
-	Divider,
-	Group,
-	PasswordInput,
-	Stack,
-	Text,
-	TextInput,
-	Title,
-} from '@mantine/core';
+import { Anchor, Button, PasswordInput, Stack, Text, TextInput, Title } from '@mantine/core';
 import { useForm, schemaResolver } from '@mantine/form';
-import { IconAt, IconLock } from '@tabler/icons-react';
 import { useLocation, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 
 import { resetPasswordSchema, requestPasswordRecoverySchema } from '@inboxt/common';
 
+import { AuthPanel } from '~components/AuthPanel';
 import { Form } from '~components/Form';
 import { REQUEST_PASSWORD_RECOVERY, RESET_PASSWORD } from '~lib/graphql';
 import { AuthViewProps } from '~pages/Auth/Auth';
@@ -67,7 +58,12 @@ export const FormForgotPassword = ({ handleChangeAuthMode }: AuthViewProps) => {
 	const handleRequestPasswordRecovery = async (
 		values: typeof requestPasswordRecoveryForm.values,
 	) => {
-		await requestPasswordRecovery({ variables: { data: values } });
+		try {
+			await requestPasswordRecovery({ variables: { data: values } });
+		} catch {
+			// The form shows the message, from the mutation's `error`.
+			return;
+		}
 
 		setForgotPasswordStep(1);
 		resetPasswordForm.setFieldValue(
@@ -77,7 +73,13 @@ export const FormForgotPassword = ({ handleChangeAuthMode }: AuthViewProps) => {
 	};
 
 	const handleResetPassword = async (values: typeof resetPasswordForm.values) => {
-		await resetPassword({ variables: { data: values } });
+		try {
+			await resetPassword({ variables: { data: values } });
+		} catch {
+			// The form shows the message, from the mutation's `error`.
+			return;
+		}
+
 		setIsPasswordReset(true);
 	};
 
@@ -87,133 +89,127 @@ export const FormForgotPassword = ({ handleChangeAuthMode }: AuthViewProps) => {
 
 	if (isPasswordReset) {
 		return (
-			<Stack align="center">
-				<Title order={3}>Password updated!</Title>
-				<Text>You can now sign in with your new password</Text>
+			<AuthPanel>
+				<Stack align="center">
+					<Title order={2} fz={17}>
+						Password updated!
+					</Title>
+					<Text size="sm" ta="center">
+						You can now sign in with your new password
+					</Text>
 
-				<Button
-					onClick={() =>
-						void navigate({
-							to: '/auth',
-							search: { mode: 'login' },
-							state: {
-								emailAddress: resetPasswordForm.getValues().emailAddress,
-							},
-						})
-					}
-				>
-					Okay
-				</Button>
-			</Stack>
+					<Button
+						fullWidth
+						onClick={() =>
+							void navigate({
+								to: '/auth',
+								search: { mode: 'login' },
+								state: {
+									emailAddress: resetPasswordForm.getValues().emailAddress,
+								},
+							})
+						}
+					>
+						Sign in
+					</Button>
+				</Stack>
+			</AuthPanel>
 		);
 	}
 
 	return (
-		<Form
-			onSubmit={
-				forgotPasswordStep === 0
-					? requestPasswordRecoveryForm.onSubmit(handleRequestPasswordRecovery)
-					: resetPasswordForm.onSubmit(handleResetPassword)
-			}
-			error={requestPasswordRecoveryError || resetPasswordError}
+		<AuthPanel
+			backLabel={forgotPasswordStep === 0 ? 'Back to sign in' : 'Back'}
+			onBack={() => void handleBack()}
 		>
-			{({ error }) => (
-				<Stack>
-					{forgotPasswordStep === 0 && (
-						<>
-							<TextInput
-								label="Email"
-								placeholder="Enter your email address"
-								leftSectionPointerEvents="none"
-								leftSection={<IconAt size={16} />}
-								size="md"
-								key={requestPasswordRecoveryForm.key('emailAddress')}
-								{...requestPasswordRecoveryForm.getInputProps('emailAddress')}
-							/>
+			<Form
+				onSubmit={
+					forgotPasswordStep === 0
+						? requestPasswordRecoveryForm.onSubmit(handleRequestPasswordRecovery)
+						: resetPasswordForm.onSubmit(handleResetPassword)
+				}
+				error={requestPasswordRecoveryError || resetPasswordError}
+			>
+				{({ error }) => (
+					<Stack>
+						{forgotPasswordStep === 0 && (
+							<>
+								<TextInput
+									label="Email"
+									placeholder="Enter your email address"
+									size="sm"
+									key={requestPasswordRecoveryForm.key('emailAddress')}
+									{...requestPasswordRecoveryForm.getInputProps('emailAddress')}
+								/>
+							</>
+						)}
 
-							<Text fz="sm">
-								Enter the email you used to create your account. We'll send you a
-								"reset code" so you can set a new password.
-							</Text>
-						</>
-					)}
+						{forgotPasswordStep === 1 && (
+							<>
+								<Text fz="sm">
+									You will receive an email with a "reset code." Enter that code
+									here, then enter your new password.
+								</Text>
 
-					{forgotPasswordStep === 1 && (
-						<>
-							<Text fz="sm">
-								You will receive an email with a "reset code." Enter that code here,
-								then enter your new password.
-							</Text>
+								<TextInput
+									label="Email"
+									placeholder="Enter your email address"
+									size="sm"
+									key={resetPasswordForm.key('emailAddress')}
+									{...resetPasswordForm.getInputProps('emailAddress')}
+								/>
 
-							<TextInput
-								label="Email"
-								placeholder="Enter your email address"
-								leftSectionPointerEvents="none"
-								leftSection={<IconAt size={16} />}
-								size="md"
-								key={resetPasswordForm.key('emailAddress')}
-								{...resetPasswordForm.getInputProps('emailAddress')}
-							/>
+								<TextInput
+									label="Reset code"
+									placeholder="Looks like XXXXX-XXXXX"
+									size="sm"
+									key={resetPasswordForm.key('code')}
+									{...resetPasswordForm.getInputProps('code')}
+								/>
 
-							<TextInput
-								label="Reset code"
-								placeholder="Looks like XXXXX-XXXXX"
-								leftSectionPointerEvents="none"
-								leftSection={<IconAt size={16} />}
-								size="md"
-								key={resetPasswordForm.key('code')}
-								{...resetPasswordForm.getInputProps('code')}
-							/>
+								<PasswordInput
+									label="New password"
+									placeholder="Choose your new password"
+									size="sm"
+									key={resetPasswordForm.key('password')}
+									{...resetPasswordForm.getInputProps('password')}
+								/>
+							</>
+						)}
 
-							<PasswordInput
-								type="password"
-								label="New password"
-								placeholder="Choose your new password"
-								leftSectionPointerEvents="none"
-								leftSection={<IconLock size={16} />}
-								size="md"
-								key={resetPasswordForm.key('password')}
-								{...resetPasswordForm.getInputProps('password')}
-							/>
-						</>
-					)}
+						{error}
 
-					{error}
-
-					<Group mt="xl" justify="space-between">
-						<Button variant="default" size="md" onClick={handleBack}>
-							Back
-						</Button>
 						<Button
-							size="md"
+							size="sm"
 							type="submit"
+							fullWidth
 							loading={requestPasswordRecoveryLoading || resetPasswordLoading}
 						>
-							{forgotPasswordStep === 0 ? 'Next' : 'Reset'}
+							{forgotPasswordStep === 0 ? 'Send code' : 'Reset password'}
 						</Button>
-					</Group>
 
-					{forgotPasswordStep === 0 && (
-						<>
-							<Divider my="xxs" />
-
-							<Button
-								variant="subtle"
-								mx="auto"
-								onClick={() => {
-									setForgotPasswordStep(1);
-									resetPasswordForm.setFieldValue(
-										'emailAddress',
-										requestPasswordRecoveryForm.getValues().emailAddress,
-									);
-								}}
-							>
-								Already have a code?
-							</Button>
-						</>
-					)}
-				</Stack>
-			)}
-		</Form>
+						{forgotPasswordStep === 0 && (
+							<>
+								<Anchor
+									component="button"
+									type="button"
+									fz={13}
+									mx="auto"
+									onClick={() => {
+										setForgotPasswordStep(1);
+										resetPasswordForm.setFieldValue(
+											'emailAddress',
+											requestPasswordRecoveryForm.getValues().emailAddress,
+										);
+									}}
+								>
+									Already have a code?
+								</Anchor>
+							</>
+						)}
+					</Stack>
+				)}
+			</Form>
+		</AuthPanel>
 	);
 };

@@ -90,8 +90,12 @@ export const ReaderSettingsOptions = ({
 	}
 
 	return (
-		<Flex direction={direction} gap={isBelowXsScreen ? 'xxxs' : 'sm'}>
-			<Box visibleFrom="md">
+		<Flex
+			direction={direction}
+			align="center"
+			gap={direction === 'column' ? 2 : isBelowXsScreen ? 8 : 'sm'}
+		>
+			<Box visibleFrom="md" style={{ display: 'flex' }}>
 				<ReaderSettingsPopover
 					onClick={handleGoBack}
 					label="Close reader view"
@@ -116,6 +120,8 @@ export const ReaderSettingsOptions = ({
 					<Divider
 						color="var(--reader-border-color)"
 						orientation={direction === 'column' ? 'horizontal' : 'vertical'}
+						w={direction === 'column' ? 18 : undefined}
+						my={direction === 'column' ? 3 : undefined}
 					/>
 
 					<ReaderSettingsPopover
@@ -135,6 +141,8 @@ export const ReaderSettingsOptions = ({
 					<Divider
 						color="var(--reader-border-color)"
 						orientation={direction === 'column' ? 'horizontal' : 'vertical'}
+						w={direction === 'column' ? 18 : undefined}
+						my={direction === 'column' ? 3 : undefined}
 					/>
 
 					<ItemsOptions

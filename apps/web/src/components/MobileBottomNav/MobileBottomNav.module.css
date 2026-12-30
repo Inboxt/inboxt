@@ -1,0 +1,38 @@
+.bottomNav {
+	position: fixed;
+	bottom: calc(var(--mantine-spacing-md) + env(safe-area-inset-bottom));
+	left: 50%;
+	transform: translateX(-50%);
+	z-index: 100;
+	background-color: var(--app-surface);
+	border: 1px solid var(--app-border);
+	border-radius: 100px;
+	padding: 4px;
+	display: flex;
+	gap: 2px;
+	align-items: center;
+	box-shadow: var(--mantine-shadow-md);
+}
+
+.navButton {
+	width: 44px;
+	height: 44px;
+	border-radius: 999px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--mantine-color-text);
+}
+
+.navButtonActive {
+	background-color: var(--mantine-color-primary-light);
+	color: var(--mantine-color-primary-light-color);
+}
+
+.navButton {
+	transition: scale 120ms ease;
+
+	&:active {
+		scale: 0.9;
+	}
+}

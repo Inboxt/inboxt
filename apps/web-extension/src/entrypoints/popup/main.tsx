@@ -2,8 +2,9 @@ import React, { useEffect, useState } from 'react';
 import ReactDOM from 'react-dom/client';
 
 import '@mantine/core/styles.css';
+import '@inboxt/ui/tokens.css';
 
-import { AppThemeProvider } from '@inboxt/ui';
+import { AppThemeProvider, appBaseTheme } from '@inboxt/ui';
 
 import { SavePopup } from '@/components/SavePopup';
 import { getApiToken } from '@/utils/token';
@@ -49,7 +50,7 @@ const App = () => {
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
 	<React.StrictMode>
-		<AppThemeProvider>
+		<AppThemeProvider themeOverride={appBaseTheme} defaultColorScheme="auto">
 			<App />
 		</AppThemeProvider>
 	</React.StrictMode>,

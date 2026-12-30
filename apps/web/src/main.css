@@ -1,3 +1,14 @@
+@import '@inboxt/ui/tokens.css';
+
+/* Reader fonts. Only declarations here: a file is downloaded when its font is first shown. */
+@import '@fontsource-variable/inter/wght-italic.css';
+@import '@fontsource-variable/literata/opsz.css';
+@import '@fontsource-variable/literata/opsz-italic.css';
+@import '@fontsource-variable/source-serif-4/opsz.css';
+@import '@fontsource-variable/source-serif-4/opsz-italic.css';
+@import '@fontsource-variable/atkinson-hyperlegible-next/wght.css';
+@import '@fontsource-variable/atkinson-hyperlegible-next/wght-italic.css';
+
 .highlight::selection {
 	background: transparent;
 	color: inherit;
@@ -38,5 +49,64 @@
 		flex: 1;
 		display: flex;
 		flex-direction: column;
+	}
+}
+
+html {
+	-webkit-tap-highlight-color: transparent;
+	-webkit-text-size-adjust: 100%;
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+	scrollbar-color: var(--app-check) transparent;
+}
+
+* {
+	scrollbar-width: thin;
+}
+
+body {
+	padding-left: env(safe-area-inset-left);
+	padding-right: env(safe-area-inset-right);
+}
+
+button,
+a,
+label,
+[role='button'] {
+	touch-action: manipulation;
+}
+
+h1,
+h2,
+h3 {
+	text-wrap: balance;
+}
+
+.mantine-Drawer-body,
+.mantine-Modal-body,
+.mantine-Menu-dropdown {
+	overscroll-behavior: contain;
+}
+
+@media (pointer: coarse) {
+	html input:not([type='checkbox'], [type='radio'], [type='range']),
+	html textarea:not([hidden], [aria-hidden='true']),
+	html select:not([hidden]) {
+		font-size: 16px;
+	}
+}
+
+@media (max-width: 768px) {
+	.fullscreen-modal .mantine-Modal-body {
+		padding-bottom: calc(var(--mantine-spacing-md) + env(safe-area-inset-bottom));
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		transition-duration: 1ms !important;
+		animation-duration: 1ms !important;
 	}
 }

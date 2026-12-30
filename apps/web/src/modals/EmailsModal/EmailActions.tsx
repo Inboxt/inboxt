@@ -48,17 +48,17 @@ export const EmailActions = ({ email }: EmailActionsProps) => {
 
 	return (
 		<>
-			<Group miw={128} justify="center" visibleFrom="xs">
+			<Group gap={4} wrap="nowrap" visibleFrom="xs">
 				<CopyButton value={email.fullAddress} timeout={2000}>
 					{({ copied, copy }) => (
 						<Tooltip label={copied ? 'Copied' : 'Copy email'}>
 							<ActionIcon
 								color={copied ? 'teal' : undefined}
-								variant="light"
-								size="lg"
+								variant="subtle"
+								size={32}
 								onClick={copy}
 							>
-								{copied ? <IconCheck size={18} /> : <IconCopy size={18} />}
+								{copied ? <IconCheck size={16} /> : <IconCopy size={16} />}
 							</ActionIcon>
 						</Tooltip>
 					)}
@@ -67,12 +67,12 @@ export const EmailActions = ({ email }: EmailActionsProps) => {
 				<Tooltip label="Delete email">
 					<ActionIcon
 						color="red"
-						variant="light"
-						size="lg"
+						variant="subtle"
+						size={32}
 						onClick={openDeleteConfirmModal}
 						loading={deleting}
 					>
-						<IconTrash size={18} />
+						<IconTrash size={16} />
 					</ActionIcon>
 				</Tooltip>
 			</Group>
@@ -83,11 +83,11 @@ export const EmailActions = ({ email }: EmailActionsProps) => {
 						<Button
 							color={copied ? 'teal' : undefined}
 							variant="light"
-							leftSection={copied ? <IconCheck size={18} /> : <IconCopy size={18} />}
+							leftSection={copied ? <IconCheck size={16} /> : <IconCopy size={16} />}
 							onClick={copy}
 							fullWidth
 						>
-							{copied ? 'Copied' : 'Copy Email'}
+							{copied ? 'Copied' : 'Copy email'}
 						</Button>
 					)}
 				</CopyButton>
@@ -95,12 +95,12 @@ export const EmailActions = ({ email }: EmailActionsProps) => {
 				<Button
 					color="red"
 					variant="light"
-					leftSection={<IconTrash size={18} />}
+					leftSection={<IconTrash size={16} />}
 					onClick={openDeleteConfirmModal}
 					loading={deleting}
 					fullWidth
 				>
-					Delete Email
+					Delete email
 				</Button>
 			</Stack>
 		</>

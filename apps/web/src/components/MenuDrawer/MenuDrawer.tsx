@@ -1,87 +1,84 @@
-import { Box, Drawer, Menu, Text, Title } from '@mantine/core';
+import { Box, Divider, Drawer, Menu, UnstyledButton } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
-import { IconX } from '@tabler/icons-react';
-import { cloneElement, ReactElement, ReactNode } from 'react';
+import clsx from 'clsx';
+import { cloneElement, Fragment, ReactElement, ReactNode } from 'react';
 
 import { useScreenQuery } from '~hooks/useScreenQuery';
 
-import classes from './MenuDrawer.module.css';
+import { menuClasses, menuClassNames, sheetClassNames } from '../menuStyles';
+import surface from '../readerSurface.module.css';
 
 type MenuItem = {
 	icon: ReactElement<{ size: number }>;
 	label: string;
 	action: () => void;
 	disabled?: boolean;
+	dividerBefore?: boolean;
 };
 
 type MenuDrawerProps = {
 	items: MenuItem[];
 	children: ReactNode;
 	label: string;
-	height?: number;
 	disabled?: boolean;
+	/** Set when opened from the reader, so the sheet follows the reader theme. */
+	inReader?: boolean;
 };
 
-export const MenuDrawer = ({ items, children, label, height = 300, disabled }: MenuDrawerProps) => {
+export const MenuDrawer = ({ items, children, label, disabled, inReader }: MenuDrawerProps) => {
 	const isAboveXsScreen = useScreenQuery('xs', 'above');
-	const iconSize = isAboveXsScreen ? 16 : 21;
+	const iconSize = isAboveXsScreen ? 14 : 18;
 
 	const [drawerOpened, { open: openDrawer, close: closeDrawer }] = useDisclosure(false);
 
-	const adjustIconSize = (icon: ReactElement<{ size?: number }>) => {
-		return cloneElement(icon, { size: iconSize });
+	const adjustIconSize = (icon: ReactElement<{ size?: number; stroke?: number }>) => {
+		return cloneElement(icon, { size: iconSize, stroke: 1.75 });
 	};
 
 	const renderMenuItems = () =>
 		items.map((item, index) => (
-			<Menu.Item
-				key={index}
-				leftSection={adjustIconSize(item.icon)}
-				onClick={(e) => {
-					e.preventDefault();
-					e.stopPropagation();
-					item.action();
-				}}
-				fz="md"
-				disabled={item.disabled}
-			>
-				{item.label}
-			</Menu.Item>
+			<Fragment key={index}>
+				{item.dividerBefore && <Menu.Divider />}
+				<Menu.Item
+					leftSection={adjustIconSize(item.icon)}
+					onClick={(e) => {
+						e.preventDefault();
+						e.stopPropagation();
+						item.action();
+					}}
+					disabled={item.disabled}
+				>
+					{item.label}
+				</Menu.Item>
+			</Fragment>
 		));
 
 	const renderDrawerItems = () =>
 		items.map((item, index) => (
-			<Box
-				key={index}
-				onClick={(e) => {
-					if (item.disabled) {
-						return;
-					}
-
-					e.preventDefault();
-					e.stopPropagation();
-					closeDrawer();
-					setTimeout(() => {
-						item.action();
-					}, 300);
-				}}
-				className={classes.drawerItem}
-				style={{
-					opacity: item.disabled ? 0.5 : 1,
-					cursor: item.disabled ? 'not-allowed' : 'pointer',
-				}}
-			>
-				{adjustIconSize(item.icon)}
-
-				<Text ml="xs" fz="lg">
-					{item.label}
-				</Text>
-			</Box>
+			<Fragment key={index}>
+				{item.dividerBefore && <Divider my={6} mx={4} color="var(--app-border)" />}
+				<UnstyledButton
+					disabled={item.disabled}
+					onClick={(e) => {
+						e.preventDefault();
+						e.stopPropagation();
+						closeDrawer();
+						setTimeout(() => {
+							item.action();
+						}, 300);
+					}}
+					className={menuClasses.sheetItem}
+					style={{ opacity: item.disabled ? 0.5 : 1 }}
+				>
+					{adjustIconSize(item.icon)}
+					<span className={menuClasses.sheetItemLabel}>{item.label}</span>
+				</UnstyledButton>
+			</Fragment>
 		));
 
 	if (isAboveXsScreen) {
 		return (
-			<Menu shadow="md" offset={4} withArrow width={180} disabled={disabled}>
+			<Menu offset={6} width={220} disabled={disabled} classNames={menuClassNames}>
 				<Menu.Target>{children}</Menu.Target>
 
 				<Menu.Dropdown>{renderMenuItems()}</Menu.Dropdown>
@@ -110,17 +107,18 @@ export const MenuDrawer = ({ items, children, label, height = 300, disabled }: M
 				opened={drawerOpened}
 				onClose={closeDrawer}
 				position="bottom"
-				classNames={{
-					header: classes.drawerHeader,
-				}}
-				size={height}
-				overlayProps={{
-					opacity: 0.6,
-				}}
-				closeButtonProps={{
-					icon: <IconX size={24} color="var(--mantine-color-text)" />,
-				}}
-				title={<Title order={4}>{label}</Title>}
+				size="auto"
+				portalProps={inReader ? { target: '#reader-root' } : undefined}
+				classNames={
+					inReader
+						? {
+								...sheetClassNames,
+								content: clsx(sheetClassNames.content, surface.surface),
+								inner: surface.sheetInner,
+							}
+						: sheetClassNames
+				}
+				title={label}
 			>
 				{renderDrawerItems()}
 			</Drawer>

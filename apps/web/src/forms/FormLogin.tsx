@@ -1,13 +1,13 @@
 import { useMutation } from '@apollo/client/react';
-import { ActionIcon, Button, Group, PasswordInput, Stack, TextInput } from '@mantine/core';
+import { Anchor, Button, Group, Input, PasswordInput, Stack, TextInput } from '@mantine/core';
 import { useForm, schemaResolver } from '@mantine/form';
 import { useDisclosure } from '@mantine/hooks';
-import { IconAt, IconEye, IconEyeOff, IconLock } from '@tabler/icons-react';
 import { useLocation, useNavigate } from '@tanstack/react-router';
+import { useId } from 'react';
 
 import { signInSchema } from '@inboxt/common';
 
-import { ButtonContainer } from '~components/ButtonContainer';
+import { AuthPanel } from '~components/AuthPanel';
 import { Form } from '~components/Form';
 import { SIGN_IN } from '~lib/graphql';
 import { AuthViewProps } from '~pages/Auth/Auth';
@@ -15,6 +15,7 @@ import { Route } from '~routes/auth.route';
 
 export const FormLogin = ({ handleChangeAuthMode }: AuthViewProps) => {
 	const [showPassword, { toggle }] = useDisclosure(false);
+	const passwordId = useId();
 	const [signIn, { loading, error }] = useMutation(SIGN_IN);
 	const location = useLocation();
 	const state = location.state as { emailAddress?: string } | undefined;
@@ -30,43 +31,43 @@ export const FormLogin = ({ handleChangeAuthMode }: AuthViewProps) => {
 	});
 
 	const handleSubmit = async (values: typeof form.values) => {
-		await signIn({
-			variables: {
-				data: values,
-			},
-		});
+		try {
+			await signIn({
+				variables: {
+					data: values,
+				},
+			});
+		} catch {
+			// The form shows the message, from the mutation's `error`.
+			return;
+		}
 
 		await navigate({ to: '/' });
 	};
 
 	return (
-		<Form onSubmit={form.onSubmit(handleSubmit)} error={error} setErrors={form.setErrors}>
-			{({ error }) => (
-				<Stack>
-					<TextInput
-						label="Email"
-						placeholder="Email address"
-						leftSectionPointerEvents="none"
-						leftSection={<IconAt size={16} />}
-						size="md"
-						key={form.key('emailAddress')}
-						{...form.getInputProps('emailAddress')}
-					/>
-					<PasswordInput
-						label="Password"
-						placeholder="Password"
-						leftSectionPointerEvents="none"
-						leftSection={<IconLock size={16} />}
-						rightSectionPointerEvents="auto"
-						rightSectionWidth="auto"
-						visible={showPassword}
-						onVisibilityChange={toggle}
-						rightSection={
-							<Group gap="xxxs" wrap="nowrap" mr="xxs">
-								<Button
-									variant="subtle"
-									color="gray"
-									size="xs"
+		<AuthPanel
+			onBack={() => void handleChangeAuthMode(undefined, form.getValues().emailAddress)}
+		>
+			<Form onSubmit={form.onSubmit(handleSubmit)} error={error} setErrors={form.setErrors}>
+				{({ error }) => (
+					<Stack>
+						<TextInput
+							label="Email"
+							placeholder="Email address"
+							size="sm"
+							key={form.key('emailAddress')}
+							{...form.getInputProps('emailAddress')}
+						/>
+						<Stack gap={4}>
+							<Group justify="space-between">
+								<Input.Label htmlFor={passwordId} size="sm">
+									Password
+								</Input.Label>
+								<Anchor
+									component="button"
+									type="button"
+									fz={13}
 									onClick={() =>
 										void handleChangeAuthMode(
 											'forgot-password',
@@ -74,47 +75,31 @@ export const FormLogin = ({ handleChangeAuthMode }: AuthViewProps) => {
 										)
 									}
 								>
-									Forgot?
-								</Button>
-
-								<ActionIcon
-									variant="subtle"
-									color="gray"
-									onClick={toggle}
-									aria-label={showPassword ? 'Hide password' : 'Show password'}
-								>
-									{showPassword ? (
-										<IconEyeOff size={16} />
-									) : (
-										<IconEye size={16} />
-									)}
-								</ActionIcon>
+									Forgot password?
+								</Anchor>
 							</Group>
-						}
-						key={form.key('password')}
-						{...form.getInputProps('password')}
-						size="md"
-					/>
+							<PasswordInput
+								id={passwordId}
+								placeholder="Password"
+								visible={showPassword}
+								onVisibilityChange={toggle}
+								visibilityToggleButtonProps={{
+									'aria-label': showPassword ? 'Hide password' : 'Show password',
+								}}
+								key={form.key('password')}
+								{...form.getInputProps('password')}
+								size="sm"
+							/>
+						</Stack>
 
-					{error}
+						{error}
 
-					<ButtonContainer mt="xl">
-						<Button
-							variant="default"
-							size="md"
-							onClick={() =>
-								void handleChangeAuthMode(undefined, form.getValues().emailAddress)
-							}
-							loading={loading}
-						>
-							Back
-						</Button>
-						<Button size="md" type="submit" loading={loading}>
+						<Button size="sm" type="submit" fullWidth loading={loading}>
 							Sign in
 						</Button>
-					</ButtonContainer>
-				</Stack>
-			)}
-		</Form>
+					</Stack>
+				)}
+			</Form>
+		</AuthPanel>
 	);
 };

@@ -1,20 +1,13 @@
 import dayjs from 'dayjs';
 
+import { escapeHtml } from './escapeHtml';
+
 export type HighlightView = {
 	text: string;
 	savedItemTitle: string;
 	savedItemUrl?: string;
 	createdAt: Date;
 };
-
-export function escapeHtml(s: string) {
-	return s
-		.replace(/&/g, '&amp;')
-		.replace(/</g, '&lt;')
-		.replace(/>/g, '&gt;')
-		.replace(/"/g, '&quot;')
-		.replace(/'/g, '&#39;');
-}
 
 export function renderHighlightsHtml(highlights: HighlightView[], ts: string): string {
 	return `<!doctype html>

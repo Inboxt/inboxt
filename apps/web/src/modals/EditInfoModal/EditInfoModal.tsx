@@ -1,5 +1,5 @@
 import { useMutation } from '@apollo/client/react';
-import { Button, Card, Stack, Textarea, TextInput } from '@mantine/core';
+import { Button, Stack, Textarea, TextInput, Box } from '@mantine/core';
 import { useForm, schemaResolver } from '@mantine/form';
 import { ContextModalProps } from '@mantine/modals';
 
@@ -55,7 +55,7 @@ export const EditInfoModal = ({
 		<Form onSubmit={form.onSubmit(handleSave)} error={error} setErrors={form.setErrors}>
 			{({ error: formError }) => (
 				<Stack gap="xl">
-					<Card>
+					<Box>
 						<Stack gap="md">
 							<TextInput
 								label="Title"
@@ -84,7 +84,7 @@ export const EditInfoModal = ({
 
 							{formError}
 						</Stack>
-					</Card>
+					</Box>
 
 					<ButtonContainer>
 						<Button

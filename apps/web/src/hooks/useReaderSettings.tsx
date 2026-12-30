@@ -10,17 +10,22 @@ import {
 	ReaderThemeTokens,
 } from '@inboxt/common';
 
-function mapFontFamily(font: ReaderContentSettings['font']) {
-	if (font === 'Serif') {
-		return 'ui-serif, Georgia, Cambria, "Times New Roman", Times, serif, "Apple Color Emoji", "Segoe UI Emoji"';
-	}
+const SYSTEM_SANS =
+	'-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 
-	if (font === 'Monospace') {
-		return 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace, "Apple Color Emoji", "Segoe UI Emoji"';
-	}
+const SYSTEM_SERIF =
+	'ui-serif, Georgia, Cambria, "Times New Roman", Times, serif, "Apple Color Emoji", "Segoe UI Emoji"';
 
-	return 'var(--mantine-font-family)';
-}
+/** The bundled ones are loaded in `main.css`; the browser fetches a file only once it's used. */
+export const READER_FONT_STACKS: Record<ReaderContentSettings['font'], string> = {
+	Inter: `"Inter Variable", ${SYSTEM_SANS}`,
+	'Sans-serif': SYSTEM_SANS,
+	Literata: `"Literata Variable", ${SYSTEM_SERIF}`,
+	'Source Serif': `"Source Serif 4 Variable", ${SYSTEM_SERIF}`,
+	Serif: SYSTEM_SERIF,
+	Atkinson: `"Atkinson Hyperlegible Next Variable", ${SYSTEM_SANS}`,
+	Monospace: 'var(--mantine-font-family-monospace)',
+};
 
 function mapFontWeight(weight: ReaderContentSettings['fontWeight']) {
 	if (weight === 'Light') {
@@ -52,7 +57,7 @@ export function makeReaderResolver(
 			'--reader-letter-spacing': `${settings.letterSpacing}em`,
 			'--reader-word-spacing': `${settings.wordSpacing}em`,
 			'--reader-text-align': settings.alignment.toLowerCase(),
-			'--reader-font-family': mapFontFamily(settings.font),
+			'--reader-font-family': READER_FONT_STACKS[settings.font] ?? READER_FONT_STACKS.Inter,
 			'--reader-font-weight': String(mapFontWeight(settings.fontWeight)),
 			'--reader-content-width': `${settings.contentWidth}em`,
 		},

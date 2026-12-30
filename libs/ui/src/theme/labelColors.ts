@@ -22,3 +22,6 @@ const swatches = colorNames
 	.filter((color): color is string => Boolean(color));
 
 export const labelColors = ['#373A40', APP_PRIMARY_COLOR, ...swatches];
+
+/** Keeps very dark label colours visible on dark backgrounds; invisible in light mode. */
+export const LABEL_DOT_RING = '0 0 0 1px light-dark(transparent, rgba(255, 255, 255, 0.35))';

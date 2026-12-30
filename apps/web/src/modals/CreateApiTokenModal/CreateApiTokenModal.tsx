@@ -9,7 +9,7 @@ import {
 	Group,
 	CopyButton,
 	ActionIcon,
-	Card,
+	Box,
 } from '@mantine/core';
 import { useForm, schemaResolver } from '@mantine/form';
 import { ContextModalProps } from '@mantine/modals';
@@ -117,7 +117,7 @@ export const CreateApiTokenModal = ({
 				>
 					{({ error: formError }) => (
 						<Stack flex={1} gap="xl">
-							<Card>
+							<Box>
 								<Stack gap="md">
 									<Text size="sm">
 										Create a new token to connect an external app, plugin, or
@@ -156,7 +156,7 @@ export const CreateApiTokenModal = ({
 
 									{formError}
 								</Stack>
-							</Card>
+							</Box>
 
 							<ButtonContainer mt="auto">
 								<Button variant="default" onClick={handleClose}>
@@ -216,7 +216,7 @@ export const CreateApiTokenModal = ({
 						</Stack>
 					</Alert>
 
-					<Alert color="gray" title="API Base URL">
+					<Alert color="gray" title="API base URL">
 						<Group gap="xs" wrap="nowrap">
 							<Text
 								size="xs"

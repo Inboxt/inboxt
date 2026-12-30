@@ -1,21 +1,48 @@
-.trashAlert {
+.trashNotice {
 	flex-shrink: 0;
-	border-bottom: 1px solid var(--mantine-color-gray-4);
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 10px 20px;
+	padding: 10px 10px 10px 14px;
+	border: 1px solid light-dark(#efd9a7, #5c4a1f);
+	border-radius: 12px;
+	background-color: light-dark(#fdf5e1, #2e2716);
+	font-size: 13px;
+	font-weight: 700;
+	color: light-dark(#6f5110, #f0d590);
 
-	@mixin dark {
-		border-color: var(--mantine-color-dark-4);
+	& svg {
+		flex-shrink: 0;
 	}
+
+	@media (max-width: $mantine-breakpoint-md) {
+		margin-inline: 16px;
+	}
+}
+
+.trashButton {
+	flex-shrink: 0;
+	margin-left: auto;
+	padding: 6px 12px;
+	border: 1px solid var(--app-border);
+	border-radius: 8px;
+	background-color: var(--app-surface);
+	font-size: 13px;
+	font-weight: 700;
+	white-space: nowrap;
+	color: var(--mantine-color-red-8);
 }
 
 .items {
 	overflow-y: auto;
+	scrollbar-width: thin;
+
+	@media (max-width: $mantine-breakpoint-md) {
+		padding-bottom: calc(76px + env(safe-area-inset-bottom));
+	}
 }
 
-.trashButton {
-	cursor: pointer;
-	transition: transform 50ms ease-in-out;
-
-	&:active {
-		transform: scale(0.97);
-	}
+.trashButton:active {
+	scale: 0.96;
 }

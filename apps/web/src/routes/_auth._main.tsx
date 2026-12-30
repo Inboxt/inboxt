@@ -37,7 +37,8 @@ export const Route = createFileRoute('/_auth/_main')({
 		}
 
 		return {
-			q: (search.q as string) || 'in:inbox type:article is:unread',
+			// Only a missing query gets the default; an emptied search bar stays empty.
+			q: typeof search.q === 'string' ? search.q : 'in:inbox type:article is:unread',
 			sort,
 			modal: search.modal === 'api-tokens' ? 'api-tokens' : undefined,
 		};

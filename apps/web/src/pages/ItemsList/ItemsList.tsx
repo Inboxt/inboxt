@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from '@apollo/client/react';
-import { Alert, Box, Button, Center, Group, Loader, Text } from '@mantine/core';
+import { Box, Center, Loader, Text, UnstyledButton } from '@mantine/core';
+import { IconInbox, IconTrash } from '@tabler/icons-react';
 import { useSearch } from '@tanstack/react-router';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -10,6 +11,7 @@ import { useContentSelection } from '~context/content-selection';
 import { useModalFromUrl } from '~hooks/useModalFromUrl.tsx';
 import { AppLayout } from '~layouts/AppLayout';
 import { ENTRIES, EntrySortField, SortDirection, EMPTY_TRASH } from '~lib/graphql';
+import { removeTrashedFromEntriesCache } from '~lib/graphql/cache';
 import { modals } from '~modals/modals';
 import { Route } from '~routes/_auth._main';
 
@@ -45,9 +47,16 @@ export const ItemsList = () => {
 		variables: { query: baseQuery },
 		notifyOnNetworkStatusChange: true,
 		fetchPolicy: 'cache-and-network',
+		// Keeps the pages loaded so far; by default a refetch leaves only the first one.
+		refetchWritePolicy: 'merge',
 	});
 
 	const [emptyTrash] = useMutation(EMPTY_TRASH, {
+		update(cache, { data }) {
+			if (data?.emptyTrash?.success) {
+				removeTrashedFromEntriesCache(cache);
+			}
+		},
 		refetchQueries: [ENTRIES],
 	});
 
@@ -57,7 +66,8 @@ export const ItemsList = () => {
 	);
 
 	const hasNextPage = data?.entries.pageInfo.hasNextPage ?? false;
-	const endCursor = data?.entries.pageInfo.endCursor;
+	// Not `pageInfo.endCursor`: that row may have left the list since.
+	const endCursor = items.at(-1)?.cursor;
 
 	const parentRef = useRef<HTMLDivElement | null>(null);
 	const count = items.length + (hasNextPage ? 1 : 0);
@@ -66,6 +76,8 @@ export const ItemsList = () => {
 		getScrollElement: () => parentRef.current,
 		estimateSize: () => 110,
 		overscan: 5,
+		// Remember heights per item: by position, one view's rows would take the previous view's.
+		getItemKey: (index) => items[index]?.node.id ?? 'loader',
 	});
 	const virtualItems = virtualizer.getVirtualItems();
 
@@ -135,7 +147,7 @@ export const ItemsList = () => {
 	const handleEmptyTrash = async () => {
 		const confirmed = await new Promise<boolean>((resolve) => {
 			modals.openConfirmModal({
-				title: 'Empty Trash',
+				title: 'Empty trash',
 				centered: true,
 				children: (
 					<ConfirmWithAlert
@@ -166,36 +178,24 @@ export const ItemsList = () => {
 		});
 	};
 
-	const hasDeletedItems = items.some((edge) => {
-		const node = edge.node as { status?: string };
-		return node.status === 'DELETED';
-	});
+	// Only in the trash itself: a search can also list trashed items, among others.
+	const isTrashView = /(^|\s)in:trash(\s|$)/.test(q ?? '');
 
 	return (
 		<AppLayout>
-			{hasDeletedItems && (
-				<Alert
-					variant="light"
-					color="yellow"
-					fz="xxs"
-					radius={0}
-					className={classes.trashAlert}
-					p="xxs"
-				>
-					<Group gap={0} justify="center">
-						<Text ta="center">
-							Items in Trash will be automatically deleted after 30 days.
-						</Text>
-
-						<Button variant="transparent" size="compact-sm" onClick={handleEmptyTrash}>
-							Empty Trash Now
-						</Button>
-					</Group>
-				</Alert>
+			{isTrashView && items.length > 0 && (
+				<Box className={classes.trashNotice}>
+					<IconTrash size={18} stroke={1.75} />
+					<span>Items in Trash are deleted after 30 days.</span>
+					<UnstyledButton className={classes.trashButton} onClick={handleEmptyTrash}>
+						Empty trash
+					</UnstyledButton>
+				</Box>
 			)}
 
 			{!loading && !error && items.length === 0 && (
-				<Center py="lg">
+				<Center py={64} style={{ flexDirection: 'column', gap: 8 }}>
+					<IconInbox size={40} stroke={1.5} color="var(--app-subtle)" />
 					<Text c="dimmed" size="sm">
 						No items found.
 					</Text>

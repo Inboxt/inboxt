@@ -1,0 +1,17 @@
+.input {
+	border: 1.5px solid var(--app-check);
+	border-radius: 6px;
+	background-color: var(--app-surface);
+
+	&:checked,
+	&:indeterminate {
+		border-color: var(--mantine-color-primary-filled);
+		background-color: var(--mantine-color-primary-filled);
+	}
+}
+
+@media (max-width: $mantine-breakpoint-md) {
+	.inner {
+		--checkbox-size: 18px;
+	}
+}

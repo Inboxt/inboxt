@@ -1,24 +1,30 @@
 import { useMutation } from '@apollo/client/react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Group, Text, TextInput, ActionIcon, Stack, Box, Paper } from '@mantine/core';
-import { useForm, schemaResolver } from '@mantine/form';
 import {
-	IconLabelImportantFilled,
-	IconEdit,
-	IconTrash,
-	IconCheck,
-	IconX,
-	IconGripVertical,
-} from '@tabler/icons-react';
-import { useEffect } from 'react';
+	Group,
+	Text,
+	TextInput,
+	ActionIcon,
+	Stack,
+	Box,
+	Popover,
+	ColorSwatch,
+	UnstyledButton,
+} from '@mantine/core';
+import { useForm, schemaResolver } from '@mantine/form';
+import { IconEdit, IconTrash, IconCheck, IconX, IconGripVertical } from '@tabler/icons-react';
+import { useEffect, useState } from 'react';
 
 import { updateLabelSchema } from '@inboxt/common';
+import { LABEL_DOT_RING } from '@inboxt/ui';
 
 import { DELETE_LABEL, UPDATE_LABEL, SavedItemLabelFragmentFragment as Label } from '~lib/graphql';
 
+import { ColorSwatches } from '../ColorSwatches';
 import { Form } from '../Form';
-import { LabelsColorInput } from '../LabelsColorInput';
+
+import classes from './EditableLabelItem.module.css';
 
 type EditableLabelItemProps = {
 	label: Label;
@@ -60,6 +66,9 @@ export const EditableLabelItem = ({ label, isEditing, setIsEditing }: EditableLa
 		validate: schemaResolver(updateLabelSchema),
 	});
 
+	const [color, setColor] = useState(label.color);
+	const [colorOpened, setColorOpened] = useState(false);
+
 	useEffect(() => {
 		if (isEditing) {
 			form.setValues({
@@ -80,25 +89,21 @@ export const EditableLabelItem = ({ label, isEditing, setIsEditing }: EditableLa
 	};
 
 	return (
-		<Paper
-			withBorder
-			p="sm"
-			radius="md"
-			ref={setNodeRef}
-			style={style}
-			shadow={isDragging ? 'md' : 'none'}
-		>
+		<Box ref={setNodeRef} style={style} px={14} py={8} bg="var(--app-surface)">
 			<Group wrap="nowrap" align="center" gap="sm">
-				{!isEditing && (
-					<Box
-						{...attributes}
-						{...listeners}
-						style={{ cursor: 'grab', display: 'flex', alignItems: 'center' }}
-						c="dimmed"
-					>
-						<IconGripVertical size={18} />
-					</Box>
-				)}
+				<Box
+					{...attributes}
+					{...listeners}
+					style={{
+						cursor: isEditing ? 'default' : 'grab',
+						display: 'flex',
+						alignItems: 'center',
+						opacity: isEditing ? 0.35 : 1,
+					}}
+					c="dimmed"
+				>
+					<IconGripVertical size={18} />
+				</Box>
 
 				{isEditing ? (
 					<Form
@@ -109,37 +114,67 @@ export const EditableLabelItem = ({ label, isEditing, setIsEditing }: EditableLa
 					>
 						{({ error }) => (
 							<Stack gap="xs">
-								<TextInput
-									{...form.getInputProps('name')}
-									key={form.key('name')}
-									placeholder="Label name"
-									label="Name"
-									maxLength={30}
-								/>
-
-								<LabelsColorInput
-									{...form.getInputProps('color')}
-									key={form.key('color')}
-									label="Color"
-								/>
-
-								<Group justify="flex-end" gap="xs">
-									<ActionIcon
-										type="submit"
-										size={36}
-										loading={updateLabelLoading}
+								<Group gap="sm" wrap="nowrap">
+									<Popover
+										opened={colorOpened}
+										onChange={setColorOpened}
+										position="bottom-start"
+										width={232}
 									>
-										<IconCheck size={18} />
-									</ActionIcon>
+										<Popover.Target>
+											<UnstyledButton
+												className={classes.colorButton}
+												aria-label="Change color"
+												onClick={() => setColorOpened((opened) => !opened)}
+											>
+												<ColorSwatch color={color} size={14} />
+											</UnstyledButton>
+										</Popover.Target>
+										<Popover.Dropdown p="sm">
+											<ColorSwatches
+												value={color}
+												onChange={(value) => {
+													setColor(value);
+													form.setFieldValue('color', value);
+													setColorOpened(false);
+												}}
+											/>
+										</Popover.Dropdown>
+									</Popover>
 
-									<ActionIcon
-										variant="default"
-										onClick={() => setIsEditing(false)}
-										size={36}
-										loading={updateLabelLoading}
-									>
-										<IconX size={18} />
-									</ActionIcon>
+									<TextInput
+										{...form.getInputProps('name')}
+										key={form.key('name')}
+										classNames={{ input: classes.nameInput }}
+										aria-label="Label name"
+										placeholder="Label name"
+										maxLength={30}
+										flex={1}
+										miw={0}
+										ml={-4}
+										autoFocus
+									/>
+
+									<Group gap={4} wrap="nowrap">
+										<ActionIcon
+											type="submit"
+											size={32}
+											loading={updateLabelLoading}
+											aria-label="Save label"
+										>
+											<IconCheck size={16} />
+										</ActionIcon>
+
+										<ActionIcon
+											variant="subtle"
+											color="gray"
+											onClick={() => setIsEditing(false)}
+											size={32}
+											aria-label="Cancel"
+										>
+											<IconX size={16} />
+										</ActionIcon>
+									</Group>
 								</Group>
 
 								{error}
@@ -149,16 +184,21 @@ export const EditableLabelItem = ({ label, isEditing, setIsEditing }: EditableLa
 				) : (
 					<>
 						<Box>
-							<IconLabelImportantFilled
-								size={18}
+							<span
 								style={{
-									color: label.color,
+									width: 10,
+									height: 10,
+									borderRadius: '50%',
+									display: 'inline-block',
+									flex: 'none',
+									backgroundColor: label.color,
+									boxShadow: LABEL_DOT_RING,
 								}}
 							/>
 						</Box>
 
 						<Stack gap={0} flex={1} miw={0}>
-							<Text size="sm" fw={600} style={{ wordBreak: 'break-word' }}>
+							<Text size="sm" fw={500} style={{ wordBreak: 'break-word' }}>
 								{label.name}
 							</Text>
 						</Stack>
@@ -166,7 +206,10 @@ export const EditableLabelItem = ({ label, isEditing, setIsEditing }: EditableLa
 						<Group gap={4} wrap="nowrap" style={{ flexShrink: 0 }}>
 							<ActionIcon
 								variant="subtle"
-								onClick={() => setIsEditing(true)}
+								onClick={() => {
+									setColor(label.color);
+									setIsEditing(true);
+								}}
 								size={32}
 								c="dimmed"
 							>
@@ -188,6 +231,6 @@ export const EditableLabelItem = ({ label, isEditing, setIsEditing }: EditableLa
 					</>
 				)}
 			</Group>
-		</Paper>
+		</Box>
 	);
 };

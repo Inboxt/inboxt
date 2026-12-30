@@ -6,6 +6,7 @@ import { JSDOM, VirtualConsole } from 'jsdom';
 import { DEFAULT_PROCESSED_ITEM_TITLE } from '~common/constants/content-extraction.constants';
 import { AppException } from '~common/utils/app-exception';
 import { applyArticleDomainFilter } from '~common/utils/articleDomainFilters';
+import { keepSafeEmailStyles } from '~common/utils/keepSafeEmailStyles';
 
 @Injectable()
 export class ContentExtractionService {
@@ -170,9 +171,57 @@ export class ContentExtractionService {
 		};
 	}
 
-	public sanitizeHtml(html: string) {
-		const { window } = this.prepareDom(html);
-		return this.purifyAndSanitizeHtml(html, window);
+	/**
+	 * For bodies we forward by email. Harmless inline styles stay so the message is still readable;
+	 * `<style>` blocks and anything that could cover our own notice go. Forms go because the forward
+	 * arrives from this instance's address.
+	 */
+	public sanitizeForwardedHtml(html: string) {
+		const { window } = new JSDOM(html, { virtualConsole: new VirtualConsole() });
+		const { body } = window.document;
+
+		// Only the body's contents can be forwarded, so its colours move to a wrapper. Otherwise
+		// light text made for a dark page would land on our light background.
+		const wrapper = window.document.createElement('div');
+		wrapper.setAttribute('style', body.getAttribute('style') ?? '');
+		if (!wrapper.style.backgroundColor) {
+			wrapper.style.backgroundColor = body.getAttribute('bgcolor') ?? '';
+		}
+		if (!wrapper.style.color) {
+			wrapper.style.color = body.getAttribute('text') ?? '';
+		}
+		wrapper.append(...Array.from(body.childNodes));
+
+		const purify = DOMPurify(window);
+		purify.addHook('afterSanitizeAttributes', (node) => {
+			if (node.hasAttribute('style')) {
+				const style = keepSafeEmailStyles((node as HTMLElement).style);
+				if (style) {
+					node.setAttribute('style', style);
+				} else {
+					node.removeAttribute('style');
+				}
+			}
+		});
+
+		return purify.sanitize(wrapper.outerHTML, {
+			// Leaves out SVG and MathML, which can draw outside their own box.
+			USE_PROFILES: { html: true },
+			FORBID_TAGS: [
+				'style',
+				'iframe',
+				'object',
+				'embed',
+				'dialog',
+				'form',
+				'input',
+				'button',
+				'select',
+				'option',
+				'textarea',
+			],
+			FORBID_ATTR: ['onerror', 'onclick', 'onload'],
+		});
 	}
 
 	private purifyAndSanitizeHtml(html: string, window: WindowLike) {

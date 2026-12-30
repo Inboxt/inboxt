@@ -1,12 +1,11 @@
 import { useMutation } from '@apollo/client/react';
 import { Button, PasswordInput, Stack, TextInput } from '@mantine/core';
 import { useForm, schemaResolver } from '@mantine/form';
-import { IconAt, IconLock, IconMail } from '@tabler/icons-react';
 import { useLocation, useNavigate } from '@tanstack/react-router';
 
 import { createAccountSchema } from '@inboxt/common';
 
-import { ButtonContainer } from '~components/ButtonContainer';
+import { AuthPanel } from '~components/AuthPanel';
 import { Form } from '~components/Form';
 import { CREATE_ACCOUNT } from '~lib/graphql';
 import { AuthViewProps } from '~pages/Auth/Auth';
@@ -28,65 +27,55 @@ export const FormCreateAccount = ({ handleChangeAuthMode }: AuthViewProps) => {
 	});
 
 	const handleSubmit = async (values: typeof form.values) => {
-		await createAccount({ variables: { data: values } });
+		try {
+			await createAccount({ variables: { data: values } });
+		} catch {
+			// The form shows the message, from the mutation's `error`.
+			return;
+		}
+
 		return navigate({ to: '/' });
 	};
 
 	return (
-		<Form onSubmit={form.onSubmit(handleSubmit)} error={error}>
-			{({ error }) => (
-				<Stack>
-					<TextInput
-						label="Email"
-						placeholder="Enter your email address"
-						leftSectionPointerEvents="none"
-						leftSection={<IconAt size={16} />}
-						size="md"
-						key={form.key('emailAddress')}
-						{...form.getInputProps('emailAddress')}
-					/>
+		<AuthPanel
+			onBack={() => void handleChangeAuthMode(undefined, form.getValues().emailAddress)}
+		>
+			<Form onSubmit={form.onSubmit(handleSubmit)} error={error}>
+				{({ error }) => (
+					<Stack>
+						<TextInput
+							label="Email"
+							placeholder="Enter your email address"
+							size="sm"
+							key={form.key('emailAddress')}
+							{...form.getInputProps('emailAddress')}
+						/>
 
-					<TextInput
-						label="Username"
-						placeholder="Type your desired username"
-						leftSectionPointerEvents="none"
-						leftSection={<IconMail size={16} />}
-						size="md"
-						key={form.key('username')}
-						{...form.getInputProps('username')}
-					/>
+						<TextInput
+							label="Username"
+							placeholder="Type your desired username"
+							size="sm"
+							key={form.key('username')}
+							{...form.getInputProps('username')}
+						/>
 
-					<PasswordInput
-						type="password"
-						label="Password"
-						placeholder="Choose your password"
-						leftSectionPointerEvents="none"
-						leftSection={<IconLock size={16} />}
-						size="md"
-						key={form.key('password')}
-						{...form.getInputProps('password')}
-					/>
+						<PasswordInput
+							label="Password"
+							placeholder="Choose your password"
+							size="sm"
+							key={form.key('password')}
+							{...form.getInputProps('password')}
+						/>
 
-					{error}
+						{error}
 
-					<ButtonContainer mt="xl">
-						<Button
-							variant="default"
-							size="md"
-							onClick={() =>
-								void handleChangeAuthMode(undefined, form.getValues().emailAddress)
-							}
-							loading={loadingCreateAccount}
-						>
-							Back
-						</Button>
-
-						<Button size="md" type="submit" loading={loadingCreateAccount}>
+						<Button size="sm" type="submit" fullWidth loading={loadingCreateAccount}>
 							Create account
 						</Button>
-					</ButtonContainer>
-				</Stack>
-			)}
-		</Form>
+					</Stack>
+				)}
+			</Form>
+		</AuthPanel>
 	);
 };

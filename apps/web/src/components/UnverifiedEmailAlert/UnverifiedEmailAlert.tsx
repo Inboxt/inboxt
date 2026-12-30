@@ -32,16 +32,18 @@ export const UnverifiedEmailAlert = ({ user }: UnverifiedEmailAlertProps) => {
 	const color = daysLeft <= 3 ? 'red' : daysLeft <= 10 ? 'orange' : 'primary';
 
 	return (
-		<Alert radius={0} p="xxs" color={color}>
+		<Alert radius={0} py={10} px={20} color={color}>
 			<Flex justify="center" gap="sm" wrap="wrap">
-				<Text ta="center">{daysLeft <= 10 ? countdownMessage : baseMessage}</Text>
+				<Text ta="center" fz={13}>
+					{daysLeft <= 10 ? countdownMessage : baseMessage}
+				</Text>
 				<Button
-					variant="light"
-					size="compact-sm"
+					size="compact-xs"
+					radius={7}
 					onClick={modals.openVerifyEmailModal}
 					color={color}
 				>
-					Verify Now
+					Verify now
 				</Button>
 			</Flex>
 		</Alert>

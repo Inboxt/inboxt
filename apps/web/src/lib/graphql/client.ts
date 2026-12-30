@@ -28,14 +28,15 @@ export const client = new ApolloClient({
 							if (!args?.query?.after) {
 								const incomingEdges: any[] = incoming.edges ?? [];
 
-								// No existing cache — store incoming directly.
+								// Nothing to preserve. Spread, as a counts-only query has no edges or
+								// pageInfo and would otherwise drop the ones already stored.
 								if (!existing?.edges?.length) {
-									return incoming;
+									return { ...existing, ...incoming };
 								}
 
 								// Don't let a flaky background refetch wipe a populated list with an empty page 1.
 								if (!incomingEdges.length) {
-									return existing;
+									return { ...existing, totalCount: incoming.totalCount };
 								}
 
 								// Cursors present in the new page-1 response.
@@ -43,29 +44,27 @@ export const client = new ApolloClient({
 									incomingEdges.map((e: any) => e.cursor),
 								);
 
-								// Only preserve pages 2+ when incoming is genuinely page 1 of
-								// the same dataset — proven by at least one cursor overlapping.
-								// If there is no overlap the view has changed entirely (different
-								// filter, items deleted, etc.) and we must not preserve old data.
-								const hasOverlap = (existing.edges as any[]).some((e) =>
-									incomingCursors.has(e.cursor),
+								// Keep the pages after the fresh one, so the list doesn't shrink. They
+								// start where it ends; anything missing before that no longer belongs.
+								// If its last row isn't cached the lists don't line up: start over.
+								const lastCursor = incomingEdges.at(-1).cursor;
+								const lastIndex = (existing.edges as any[]).findIndex(
+									(e) => e.cursor === lastCursor,
 								);
-
-								if (!hasOverlap) {
+								if (lastIndex === -1) {
 									return incoming;
 								}
 
-								// Edges that were NOT in the fresh page 1 are pages 2+.
-								// Keep them so the virtualised list doesn't shrink on remount.
-								const trailingEdges = (existing.edges as any[]).filter(
-									(e) => !incomingCursors.has(e.cursor),
-								);
+								const trailingEdges = (existing.edges as any[])
+									.slice(lastIndex + 1)
+									.filter((e) => !incomingCursors.has(e.cursor));
 
 								return {
+									// Keeps totalCount: without it the cached view reads as incomplete.
+									...incoming,
 									__typename: incoming.__typename ?? 'EntryConnection',
 									edges: [...incomingEdges, ...trailingEdges],
-									// Keep existing pageInfo when trailing pages are present so
-									// endCursor still points to the actual last loaded item.
+									// With later pages kept, theirs says whether there are more.
 									pageInfo:
 										trailingEdges.length > 0
 											? existing.pageInfo
@@ -86,6 +85,7 @@ export const client = new ApolloClient({
 							}
 
 							return {
+								...incoming,
 								__typename: incoming.__typename ?? 'EntryConnection',
 								edges: mergedEdges,
 								pageInfo: incoming.pageInfo,

@@ -8,8 +8,9 @@ import {
 	Checkbox,
 	Text,
 } from '@mantine/core';
-import { IconLabelImportantFilled } from '@tabler/icons-react';
 import { useState } from 'react';
+
+import { LABEL_DOT_RING } from '../../theme/labelColors';
 
 type LabelValue = {
 	value: string;
@@ -94,7 +95,17 @@ export const LabelsMultiSelect = ({
 			>
 				<Group gap="sm" justify="space-between">
 					<Group gap={7}>
-						<IconLabelImportantFilled size={18} style={{ color: item.color }} />
+						<span
+							style={{
+								width: 10,
+								height: 10,
+								borderRadius: '50%',
+								display: 'inline-block',
+								flex: 'none',
+								backgroundColor: item.color,
+								boxShadow: LABEL_DOT_RING,
+							}}
+						/>
 						<span>{item.label}</span>
 					</Group>
 

@@ -1,4 +1,4 @@
-import { useMutation } from '@apollo/client/react';
+import { useApolloClient, useMutation } from '@apollo/client/react';
 import { ActionIcon, Tooltip } from '@mantine/core';
 import {
 	IconArchive,
@@ -33,13 +33,31 @@ import {
 	ACTIVE_USER,
 	GET_USER_STATS,
 	ENTRIES,
+	NAV_COUNTS,
 } from '~lib/graphql';
 import { SavedItem, SavedItemStatus, Highlight } from '~lib/graphql';
-import { updateEntriesCacheForReadStatus } from '~lib/graphql/cache';
+import {
+	RemovedEntries,
+	removeFromEntriesCache,
+	restoreToEntriesCache,
+	updateEntriesCacheForReadStatus,
+	updateEntriesCacheForStatus,
+} from '~lib/graphql/cache';
 import { modals } from '~modals/modals';
 
 import { MenuDrawer } from '../MenuDrawer';
 import { ReaderSettingsPopover } from '../ReaderSettingsPopover';
+
+const LIST_QUERIES = [GET_USER_STATS, ENTRIES, NAV_COUNTS];
+
+const TOOLBAR_LABELS = new Set([
+	'Highlight',
+	'Edit labels',
+	'Mark as read',
+	'Mark as unread',
+	'Move to archive',
+	'Restore',
+]);
 
 export type ItemsOptionsMode =
 	'single' | 'bulk' | 'reader' | 'reader-menu' | 'reader-toolbar' | 'highlights';
@@ -81,41 +99,11 @@ export const ItemsOptions = ({
 }: ItemsOptionsProps) => {
 	const isSmall = size === 'sm';
 	const isBelowXsScreen = useScreenQuery('xs', 'below');
+	const isBelowMdScreen = useScreenQuery('md', 'below');
 
+	const client = useApolloClient();
 	const [updateStatus, { loading: updateLoading }] = useMutation(UPDATE_SAVED_ITEMS_STATUS, {
-		update(cache, { data }) {
-			const updated = (data?.updateSavedItemsStatus || []) as SavedItem[];
-			const ids = updated.map((item) => item.id);
-
-			cache.modify({
-				fields: {
-					entries(existing: any, { readField }: any) {
-						if (!existing || !existing.edges) {
-							return existing;
-						}
-
-						const newEdges = existing.edges.filter((edge: any) => {
-							const node = readField('node', edge);
-							if (!node) {
-								return false;
-							}
-							const nodeId = readField('id', node);
-							return !ids.includes(nodeId as string);
-						});
-
-						return newEdges.length === existing.edges.length
-							? existing
-							: { ...existing, edges: newEdges };
-					},
-				},
-			});
-
-			updated.forEach((item) => {
-				cache.evict({ id: cache.identify(item) });
-			});
-			cache.gc();
-		},
-		refetchQueries: [GET_USER_STATS],
+		refetchQueries: LIST_QUERIES,
 	});
 	const [deleteHighlights, { loading: deleteLoading }] = useMutation(DELETE_HIGHLIGHTS, {
 		update(cache, { data }, { variables }) {
@@ -124,77 +112,28 @@ export const ItemsOptions = ({
 			}
 
 			const ids = (variables?.data.items || []).map((item) => item.id);
-
-			cache.modify({
-				fields: {
-					entries(existing: any, { readField }: any) {
-						if (!existing?.edges) {
-							return existing;
-						}
-
-						const filteredEdges = existing.edges.filter((edge: any) => {
-							const node = readField('node', edge);
-							const id = readField('id', node as any);
-
-							return !ids.includes(id as string);
-						});
-
-						return {
-							...existing,
-							edges: filteredEdges,
-						};
-					},
-				},
-			});
-
+			removeFromEntriesCache(cache, (id) => ids.includes(id));
 			ids.forEach((id) => {
-				cache.evict({
-					id: cache.identify({
-						__typename: 'Highlight',
-						id,
-					}),
-				});
+				cache.evict({ id: cache.identify({ __typename: 'Highlight', id }) });
 			});
-
 			cache.gc();
 		},
-		refetchQueries: [ACTIVE_USER, GET_USER_STATS],
+		refetchQueries: [ACTIVE_USER, ...LIST_QUERIES],
 	});
 	const [permanentlyDeleteSavedItems] = useMutation(PERMANENTLY_DELETE_SAVED_ITEMS, {
 		update(cache, { data }, { variables }) {
-			if (data?.permanentlyDeleteSavedItems?.success) {
-				const ids = (variables?.data?.ids || []) as string[];
-
-				cache.modify({
-					fields: {
-						entries(existing: any, { readField }: any) {
-							if (!existing || !existing.edges) {
-								return existing;
-							}
-
-							const newEdges = existing.edges.filter((edge: any) => {
-								const node = readField('node', edge);
-								if (!node) {
-									return false;
-								}
-								const nodeId = readField('id', node);
-								return !ids.includes(nodeId as string);
-							});
-
-							return newEdges.length === existing.edges.length
-								? existing
-								: { ...existing, edges: newEdges };
-						},
-					},
-				});
-
-				ids.forEach((id) => {
-					cache.evict({ id: cache.identify({ __typename: 'SavedItem', id }) });
-				});
-				cache.gc();
+			if (!data?.permanentlyDeleteSavedItems?.success) {
+				return;
 			}
+
+			const ids = (variables?.data?.ids || []) as string[];
+			removeFromEntriesCache(cache, (id) => ids.includes(id));
+			ids.forEach((id) => {
+				cache.evict({ id: cache.identify({ __typename: 'SavedItem', id }) });
+			});
+			cache.gc();
 		},
-		refetchQueries: [ACTIVE_USER, GET_USER_STATS],
+		refetchQueries: [ACTIVE_USER, ...LIST_QUERIES],
 	});
 	const [updateReadStatus, { loading: readStatusLoading }] = useMutation(
 		UPDATE_SAVED_ITEMS_READ_STATUS,
@@ -203,7 +142,7 @@ export const ItemsOptions = ({
 				const updated = (data?.updateSavedItemsReadStatus || []) as SavedItem[];
 				updateEntriesCacheForReadStatus(cache, updated);
 			},
-			refetchQueries: [GET_USER_STATS, ENTRIES],
+			refetchQueries: LIST_QUERIES,
 		},
 	);
 
@@ -260,9 +199,24 @@ export const ItemsOptions = ({
 			});
 		});
 
+	const changeStatus = async (ids: string[], status: SavedItemStatus) => {
+		let removed: RemovedEntries = new Map();
+		await updateStatus({
+			variables: { data: { ids, status } },
+			// Together with the new status, so a list never shows a row that no longer belongs.
+			update(cache, { data }) {
+				const updated = (data?.updateSavedItemsStatus || []) as SavedItem[];
+				removed = updateEntriesCacheForStatus(cache, updated);
+			},
+		});
+
+		return removed;
+	};
+
 	const createUndoAction = (
 		affectedIds: string[],
 		previousById: Map<string, SavedItemStatus>,
+		removed: RemovedEntries,
 	) => ({
 		label: 'Undo',
 		onClick: async () => {
@@ -283,16 +237,13 @@ export const ItemsOptions = ({
 			for (const status of Object.values(SavedItemStatus)) {
 				const ids = idsByStatus[status];
 				if (ids?.length) {
-					ops.push(
-						updateStatus({
-							variables: { data: { ids, status: status } },
-						}),
-					);
+					ops.push(changeStatus(ids, status));
 				}
 			}
 
 			if (ops.length) {
 				await Promise.all(ops);
+				restoreToEntriesCache(client.cache, removed);
 			}
 		},
 	});
@@ -369,7 +320,7 @@ export const ItemsOptions = ({
 			},
 		},
 		{
-			label: 'Edit Item',
+			label: 'Edit item',
 			icon: IconPencil,
 			modes: ['single', 'reader', 'reader-toolbar'],
 			clearsSelection: false,
@@ -400,11 +351,7 @@ export const ItemsOptions = ({
 					return undefined;
 				}
 
-				await updateStatus({
-					variables: {
-						data: { ids: savedItemIds, status: SavedItemStatus.Active },
-					},
-				});
+				await changeStatus(savedItemIds, SavedItemStatus.Active);
 
 				return undefined;
 			},
@@ -428,16 +375,12 @@ export const ItemsOptions = ({
 
 				const previousById = new Map(savedItems.map((i) => [i.id, i.status]));
 
-				await updateStatus({
-					variables: {
-						data: { ids: savedItemIds, status: SavedItemStatus.Archived },
-					},
-				});
+				const removed = await changeStatus(savedItemIds, SavedItemStatus.Archived);
 
 				if (savedItems.length > 1) {
 					return showSuccessToast({
 						title: `${savedItems.length} items were archived.`,
-						action: createUndoAction(savedItemIds, previousById),
+						action: createUndoAction(savedItemIds, previousById, removed),
 					});
 				}
 
@@ -463,16 +406,12 @@ export const ItemsOptions = ({
 
 				const previousById = new Map(savedItems.map((i) => [i.id, i.status]));
 
-				await updateStatus({
-					variables: {
-						data: { ids: savedItemIds, status: SavedItemStatus.Deleted },
-					},
-				});
+				const removed = await changeStatus(savedItemIds, SavedItemStatus.Deleted);
 
 				if (savedItems.length > 1) {
 					return showSuccessToast({
 						title: `${savedItems.length} items were moved to trash.`,
-						action: createUndoAction(savedItemIds, previousById),
+						action: createUndoAction(savedItemIds, previousById, removed),
 					});
 				}
 
@@ -497,7 +436,7 @@ export const ItemsOptions = ({
 
 				const count = savedItemIds.length;
 				const confirmed = await confirm({
-					title: 'Delete Permanently',
+					title: 'Delete permanently',
 					message: [
 						`Are you sure you want to permanently delete ${count > 1 ? `${count} items` : 'this item'}?`,
 						'This action cannot be undone.',
@@ -530,7 +469,7 @@ export const ItemsOptions = ({
 			},
 		},
 		{
-			label: 'Copy Highlight',
+			label: 'Copy highlight',
 			icon: IconCopy,
 			modes: ['highlights'],
 			visible: () => highlightItems.length === 1,
@@ -563,7 +502,7 @@ export const ItemsOptions = ({
 
 				const count = highlightItems.length;
 				const confirmed = await confirm({
-					title: `Delete Highlight${count > 1 ? 's' : ''}`,
+					title: `Delete highlight${count > 1 ? 's' : ''}`,
 					message: [
 						`Are you sure you want to permanently delete ${count > 1 ? `${count} highlights` : 'this highlight'}?`,
 						'This action cannot be undone.',
@@ -663,7 +602,7 @@ export const ItemsOptions = ({
 					action: () => handleOptionClick(option),
 				}))}
 				label="More options"
-				height={220}
+				inReader
 				disabled={loading}
 			>
 				<ActionIcon variant="subtle" color="text" size="lg" disabled={loading}>
@@ -674,19 +613,47 @@ export const ItemsOptions = ({
 	}
 
 	if (mode === 'reader-toolbar') {
+		const primary = filteredOptions.filter((option) => TOOLBAR_LABELS.has(option.label));
+		const overflow = filteredOptions.filter((option) => !TOOLBAR_LABELS.has(option.label));
+
 		return (
 			<>
-				{filteredOptions.map((option) => (
+				{primary.map((option) => (
 					<ReaderSettingsPopover
 						key={option.label}
 						label={option.label}
 						icon={<option.icon />}
 						disabled={loading}
 						radius="xl"
-						size={40}
+						size={44}
 						onClick={(e) => handleOptionClick(option, e)}
 					/>
 				))}
+
+				{overflow.length > 0 && (
+					<MenuDrawer
+						items={overflow.map((option) => ({
+							icon: <option.icon />,
+							label: option.label,
+							disabled: loading,
+							action: () => handleOptionClick(option),
+						}))}
+						label="More options"
+						inReader
+						disabled={loading}
+					>
+						<ActionIcon
+							variant="subtle"
+							color="text"
+							radius="xl"
+							size={44}
+							disabled={loading}
+							aria-label="More options"
+						>
+							<IconDots />
+						</ActionIcon>
+					</MenuDrawer>
+				)}
 			</>
 		);
 	}
@@ -699,19 +666,26 @@ export const ItemsOptions = ({
 	const overflowOptions =
 		effectiveMaxVisible !== undefined ? filteredOptions.slice(effectiveMaxVisible) : [];
 
+	// Small: row hover bar. Otherwise the selection toolbar, or the floating pill on phones.
+	const buttonProps = isSmall
+		? { variant: 'subtle', size: 30, radius: 8 }
+		: isBelowMdScreen
+			? { variant: 'subtle', size: 44, radius: 'xl' }
+			: { variant: 'default', size: 36, radius: 10, bd: '1px solid var(--app-border)' };
+	const iconProps = { size: isSmall ? 16 : isBelowMdScreen ? 20 : 17, stroke: 1.75 };
+
 	return (
 		<>
 			{visibleOptions.map((option) => (
 				<Tooltip key={option.label} label={option.label} openDelay={600} withArrow>
 					<ActionIcon
-						variant="subtle"
+						{...buttonProps}
 						color="text"
-						size={isSmall ? 'md' : 38}
-						radius="xl"
+						aria-label={option.label}
 						disabled={loading}
 						onClick={(e) => handleOptionClick(option, e)}
 					>
-						<option.icon size={isSmall ? 18 : undefined} />
+						<option.icon {...iconProps} />
 					</ActionIcon>
 				</Tooltip>
 			))}
@@ -725,18 +699,15 @@ export const ItemsOptions = ({
 						action: () => handleOptionClick(option),
 					}))}
 					label="More options"
-					height={Math.max(200, overflowOptions.length * 56 + 70)}
 					disabled={loading}
 				>
 					<ActionIcon
-						variant="subtle"
+						{...buttonProps}
 						color="text"
-						size={isSmall ? 'md' : 38}
-						radius="xl"
 						disabled={loading}
 						aria-label="More options"
 					>
-						<IconDots size={isSmall ? 18 : undefined} />
+						<IconDots {...iconProps} />
 					</ActionIcon>
 				</MenuDrawer>
 			)}

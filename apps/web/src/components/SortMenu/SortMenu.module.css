@@ -1,0 +1,41 @@
+.trigger {
+	height: 36px;
+	margin-left: auto;
+	padding: 0 10px 0 12px;
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	border: 1px solid var(--app-border);
+	border-radius: 10px;
+	background-color: var(--app-surface);
+	font-size: 13px;
+	font-weight: 500;
+	color: var(--app-text);
+	white-space: nowrap;
+
+	&:hover,
+	&[data-expanded] {
+		background-color: var(--app-hover);
+	}
+
+	&:active {
+		scale: 0.96;
+	}
+
+	@media (max-width: 440px) {
+		width: 36px;
+		padding: 0;
+		justify-content: center;
+
+		& .value,
+		& .chevron {
+			display: none;
+		}
+	}
+}
+
+.selected {
+	background-color: var(--mantine-color-primary-light);
+	color: var(--app-accent-text);
+	font-weight: 600;
+}

@@ -1,0 +1,7 @@
+.avatar {
+	background-color: var(--app-text);
+	color: var(--app-bg);
+	border: 0;
+	font-size: 12px;
+	font-weight: 600;
+}

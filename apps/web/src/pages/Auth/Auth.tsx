@@ -1,7 +1,9 @@
-import { Box, Button, Center, Flex, Group, Stack, Text, Title } from '@mantine/core';
+import { Box, Button, Stack, Text, Title } from '@mantine/core';
 import { useNavigate, useLocation, useSearch } from '@tanstack/react-router';
+import { ReactNode } from 'react';
 
 import { AppName } from '~components/AppName';
+import { AuthPanel } from '~components/AuthPanel';
 import { FooterLinks } from '~components/FooterLinks';
 import { FormCreateAccount } from '~forms/FormCreateAccount';
 import { FormForgotPassword } from '~forms/FormForgotPassword';
@@ -27,95 +29,71 @@ export const Auth = () => {
 		});
 	};
 
-	if (!mode) {
-		return (
-			<Center mih="100vh" miw="100vw" pos="relative" px="md">
-				<Flex direction="column" gap="xxl" align="center" ta="center">
-					<Stack align="center" gap="xxxs">
-						<AppName size="lg" />
-
-						<Title order={4}>
-							Save it now. Read it later. Your inbox for the internet.
-						</Title>
-					</Stack>
-
-					<Stack miw={220}>
-						<Button size="md" onClick={() => handleChangeAuthMode('signup')}>
-							Create account
-						</Button>
-						<Button
-							size="md"
-							variant="light"
-							onClick={() => handleChangeAuthMode('login')}
-						>
-							Sign In
-						</Button>
-					</Stack>
-
-					<Box
-						pos="absolute"
-						bottom={0}
-						left={0}
-						right={0}
-						mx="auto"
-						className={classes.loginFooter}
-					>
-						<Group p="md" pt="xxs" justify="center">
-							<FooterLinks separator="" position="center" />
-						</Group>
-					</Box>
-				</Flex>
-			</Center>
-		);
-	}
-
 	let title = '';
-	let description = '';
+	let description: ReactNode = (
+		<>
+			Save it now. Read it later.
+			<br />
+			Your inbox for the internet.
+		</>
+	);
 	switch (mode) {
 		case 'login':
-			title = 'Sign In';
-			description = 'Enter your username and password';
+			title = 'Sign in';
+			description = 'Enter your email and password';
 			break;
 
 		case 'signup':
-			title = 'Create Account';
+			title = 'Create account';
 			description = 'Start saving and reading your favorite content today';
 			break;
 
 		case 'forgot-password':
-			title = 'Forgot Password';
-			description = "Let's get your password reset!";
+			title = 'Forgot password';
+			description = "We'll email you a reset code so you can set a new password";
 			break;
 	}
 
 	return (
-		<Flex mih="100vh">
-			<Box p={42} pb={160} className={classes.headerContainer} visibleFrom="sm">
-				<Stack justify="flex-end" align="flex-end" ta="end" gap="xs">
-					<Title size={54} c="primary" fw={800}>
+		<Box className={classes.screen}>
+			<Box component="main" className={classes.column}>
+				<Box className={classes.brand}>
+					<AppName />
+				</Box>
+
+				{title && (
+					<Title order={1} className={classes.title}>
 						{title}
 					</Title>
-					<Text fz="lg" fw={500} c="dimmed">
-						{description}
-					</Text>
-				</Stack>
+				)}
+				<Text className={classes.subtitle}>{description}</Text>
+
+				{!mode && (
+					<AuthPanel>
+						<Stack gap="sm">
+							<Button size="sm" onClick={() => handleChangeAuthMode('signup')}>
+								Create account
+							</Button>
+							<Button
+								size="sm"
+								variant="default"
+								onClick={() => handleChangeAuthMode('login')}
+							>
+								Sign in
+							</Button>
+						</Stack>
+					</AuthPanel>
+				)}
+				{mode === 'signup' && (
+					<FormCreateAccount handleChangeAuthMode={handleChangeAuthMode} />
+				)}
+				{mode === 'login' && <FormLogin handleChangeAuthMode={handleChangeAuthMode} />}
+				{mode === 'forgot-password' && (
+					<FormForgotPassword handleChangeAuthMode={handleChangeAuthMode} />
+				)}
 			</Box>
 
-			<Box className={classes.formContainer}>
-				<Stack maw={560} w="100%">
-					<Title order={2} c="primary" hiddenFrom="sm">
-						{title}
-					</Title>
-
-					{mode === 'signup' && (
-						<FormCreateAccount handleChangeAuthMode={handleChangeAuthMode} />
-					)}
-					{mode === 'login' && <FormLogin handleChangeAuthMode={handleChangeAuthMode} />}
-					{mode === 'forgot-password' && (
-						<FormForgotPassword handleChangeAuthMode={handleChangeAuthMode} />
-					)}
-				</Stack>
-			</Box>
-		</Flex>
+			<FooterLinks separator="" position="center" />
+		</Box>
 	);
 };

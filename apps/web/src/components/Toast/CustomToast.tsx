@@ -1,5 +1,5 @@
-import { Paper, Group, Text, CloseButton, Button, ThemeIcon, Loader, Stack } from '@mantine/core';
-import { IconCheck, IconInfoCircle, IconAlertTriangle, IconX } from '@tabler/icons-react';
+import { Paper, Group, Text, CloseButton, Button, ThemeIcon, Stack } from '@mantine/core';
+import { IconCheck, IconInfoCircle, IconX } from '@tabler/icons-react';
 import { toast as sonnerToast } from 'sonner';
 
 import classes from './CustomToast.module.css';
@@ -20,18 +20,6 @@ export const CustomToast = (props: ToastProps) => {
 				return (
 					<ThemeIcon color="red" variant="light" radius="xl">
 						<IconX size={16} />
-					</ThemeIcon>
-				);
-			case 'warning':
-				return (
-					<ThemeIcon color="yellow" variant="light" radius="xl">
-						<IconAlertTriangle size={16} />
-					</ThemeIcon>
-				);
-			case 'loading':
-				return (
-					<ThemeIcon color="blue" variant="light" radius="xl">
-						<Loader size="xs" type="oval" />
 					</ThemeIcon>
 				);
 			case 'info':
@@ -62,7 +50,7 @@ export const CustomToast = (props: ToastProps) => {
 					)}
 				</Stack>
 
-				{action && variant !== 'loading' && (
+				{action && (
 					<Button
 						size="compact-xs"
 						px="md"
@@ -76,9 +64,7 @@ export const CustomToast = (props: ToastProps) => {
 					</Button>
 				)}
 
-				{variant !== 'loading' && !action && (
-					<CloseButton onClick={() => sonnerToast.dismiss(id)} />
-				)}
+				{!action && <CloseButton onClick={() => sonnerToast.dismiss(id)} />}
 			</Group>
 		</Paper>
 	);

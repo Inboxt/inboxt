@@ -1,29 +1,26 @@
-import dayjs from 'dayjs';
+export const GITHUB_MARK_CID = 'github-mark@inboxt';
+export const githubMarkAttachment = {
+	filename: 'github.png',
+	cid: GITHUB_MARK_CID,
+	encoding: 'base64',
+	content:
+		'iVBORw0KGgoAAAANSUhEUgAAACgAAAAnCAYAAAB9qAq4AAAAIGNIUk0AAHomAACAhAAA+gAAAIDoAAB1MAAA6mAAADqYAAAXcJy6UTwAAAAGYktHRAAAAAAAAPlDu38AAAAJcEhZcwAAASwAAAEsAHOI6VIAAAAHdElNRQfqDB0EBxPQfo/CAAAAJXRFWHRkYXRlOmNyZWF0ZQAyMDI2LTAyLTE5VDIyOjUxOjAyKzAwOjAw2DxYrQAAACV0RVh0ZGF0ZTptb2RpZnkAMjAyNi0wMi0xOVQyMjo1MTowMiswMDowMKlh4BEAAAAodEVYdGRhdGU6dGltZXN0YW1wADIwMjYtMTItMjlUMDQ6MDc6MTkrMDA6MDA75jIdAAAETElEQVRYw73Ya4hVVRQH8N+cUZt0tNRGUzFLJwh7YA2YFBFJUERPzIowwh720MIoosggsiIoUrIXBpFoD5IkjAxKigrEGv1gNdAwafaAUUvTxkemzvRl3Tid7jn3zji3Pxy496y9z/7vtfd61s2ZP1cfMA7n4gKcg1MwEg0h34+d2IIN+Byt2N7bhQb0Ymw9zsZMXIpmDM4Z2xjPBFyEu9CONViJb9HTnwRPxzzMQFMfNN6IlnhuxVt4GZsrTUwqyBtwB97HnX0kl8VY3I/VuLGSkooINmERno871t+YjFfxBIb1luA4LA2tDaoBuRIG40EsxohyA8qptwlLcHUNiaVRh9lhNPPRVaTBBjyOazLvj+BwP5I6jO7Mu9mhzfoigjfjlsy7HjwX7uVpfF2tiyizyQ2hgBlx/7KanJ89ufQRT44dZO/cLqwIYu+F0dyAuRgTzrcTv2FfLDQkrsoYjMIPMW8Vfo3v7sasGFtCIxbgK/ycJlgffm5imZ3vyESAzrDuNRiNrbGJP1PHVh/XZSROxk8RVdL4Bb9nCMKU8JWPpQlOwbU5R3Moniza4ymH7pjTFRvozXfhJizH5tIdvK7ACR+P4/Q/RmBojmwirhJGMjZiax6GYHiNCB5bIL8Cw5LISpoLBi7HNzUguB7vFMjPxBlJpEx5WckWvFhwV44GByKCdObIh2NaEhlGHj7G9zUgV0Jb5IrlkKAlqZAItNaQnHDeGwvkzUlekI5j3VZjgmKNvMjUlBRYUk+ZeFkLFK0xuCgfHFDgp/oTwyI8lkUS1pQnG/8/EDypQLYviTiahylVlAVHg2NwVoF8R1ImiKcxrcZaPDXK1jx0JBXMfFLE6VphFk7MkR3BxgRfRKFdDnW4B+fVgNxluK1AvgvrE3yJjoKB4/EKLuwnYnWRCCyJfDEPm9CWRCz8MCNsx7pIKEXgfhsLI/Me2AdiDRFWF2NZTnKcxmrsLSWsK6MWGRX/10btcBqewvlxVxbEuNaoL9rwCfbkLNKEi2NTU8MgTqhiMx3RLFDfMm2qSOknxEeEexmF1/EppqcS2qFBfHpEoVU4mLPQUDwbxjCpIGvKYlGJYMnHdeOFVOYyKDT1UBz3o2X8ZU8UU38ULLQdb/TyKrTitdKfkgZFVbYfl6RqlWZ8hM/wXVzqJAqpNfGhvRUWHITrq+xQ7InS8x/Xl+0srIjjnRf/x+B23BeXdm2QPBT9v2oS2a6o+BorjDsS1+GD9MsswYNR7o2OQl34qt14KVKj/WqDpdEg+Fd2U643sxP3xu+ZYQiPRJW1LurZgXHUiyvEcuH36grk3UHu4XKbz+vNbYuu6DbMSQX1dGD/MT5ciWARukJrz0RX4j8oylR24gHcnVOXdFfQTCUNboqG0cI8cpUIwl9hqZdHb6UzM7cagtlxW/EkrsS7YRy5qLZH3R6W/Gb4xxnR3OmqYu6u2NiBCJfLohFVFf4G6EzvhZiOSfgAAAAASUVORK5CYII=',
+};
 
 export default () => `
-<mj-section padding="0 24px">
-	<mj-column padding="0">
-		<mj-divider border-width="1px" border-color="#D7DBDF" padding="30px 0 12px 0" />
-	</mj-column>
-</mj-section>
-		
-<mj-section padding="0 24px">
-	<mj-column width="90%" padding="0">
-		<mj-text color="#666666" font-size="14px" padding="0" align="left">
-			© ${dayjs().year()} Inboxt. All rights reserved.
-		</mj-text>
-	</mj-column>
-		
-	<mj-column width="10%" padding="0" vertical-align="middle">
+<mj-section padding="16px 16px 28px">
+	<mj-column>
 		<mj-image
-			padding="0"
+			padding="0 0 8px"
 			width="20px"
-			src="${process.env.APP_URL || process.env.API_URL}/github-mark.svg"
-			alt="GitHub mark"
+			src="cid:${GITHUB_MARK_CID}"
+			alt="GitHub"
 			href="https://github.com/Inboxt/inboxt"
 			rel="noopener noreferrer"
-			align="right"
 		/>
+		<mj-text align="center" font-size="12px" color="#66706b" padding="0">
+			Open source · Licensed under AGPL-3.0-only
+		</mj-text>
 	</mj-column>
 </mj-section>
 `;

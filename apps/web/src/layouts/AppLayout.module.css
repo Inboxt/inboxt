@@ -4,29 +4,34 @@
 	width: 600px;
 	border-style: solid;
 	border-width: 1px;
-	border-color: var(--mantine-color-gray-4);
+	border-color: var(--app-border);
 	border-top-width: 0;
-	background-color: var(--mantine-color-body);
+	background-color: var(--app-bg);
 	border-bottom-width: 0;
 
-	@media (min-width: 125em) {
-		width: 45em;
-	}
-	
 	@media (max-width: $mantine-breakpoint-sm) {
 		width: 100%;
 		min-width: 100vw;
+		/* Long unwrapped content (the filter row) must scroll itself, not widen the page. */
+		max-width: 100vw;
 		border-width: 0;
 	}
+}
 
-	@mixin dark {
-		border-color: var(--mantine-color-dark-4);
-	}
+.contentWide {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	max-width: 900px;
+	min-height: 0;
+	align-self: stretch;
+	overflow: hidden;
+	background-color: var(--app-bg);
 }
 
 .layout {
 	overflow: hidden;
-	max-height: 100vh;
+	max-height: 100dvh;
 	height: 100%;
 	min-height: 0;
 	flex: 1;
@@ -39,5 +44,14 @@
 .layoutRoot {
 	display: flex;
 	flex-direction: column;
-	height: 100vh;
+	height: 100dvh;
+	background-color: var(--app-bg);
+}
+
+.layoutBody {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-height: 0;
+	overflow: hidden;
 }

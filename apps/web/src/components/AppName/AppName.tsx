@@ -1,44 +1,27 @@
-import { Group, Image, Title, TitleOrder } from '@mantine/core';
-
-import AppLogoWhite from '../../assets/logo-white.svg';
-import AppLogo from '../../assets/logo.svg';
+import { Group, Text } from '@mantine/core';
 
 type AppNameProps = {
-	size?: 'sm' | 'md' | 'lg';
-	variant?: 'full' | 'short';
+	size?: 'sm' | 'lg';
 };
 
-export const AppName = ({ size = 'sm', variant = 'full' }: AppNameProps) => {
-	let titleSize: TitleOrder;
-	let logoSize;
-
-	switch (size) {
-		case 'sm':
-			titleSize = 3;
-			logoSize = 30;
-			break;
-
-		case 'md':
-			titleSize = 3;
-			logoSize = 30;
-			break;
-
-		case 'lg':
-			titleSize = 1;
-			logoSize = 44;
-			break;
-	}
+export const AppName = ({ size = 'sm' }: AppNameProps) => {
+	const isLarge = size === 'lg';
+	const dot = isLarge ? 16 : 10;
 
 	return (
-		<Group gap="xxxs">
-			<Image src={AppLogo} h={logoSize} w={logoSize} fit="contain" darkHidden />
-			<Image src={AppLogoWhite} h={logoSize} w={logoSize} fit="contain" lightHidden />
-
-			{variant === 'full' && (
-				<Title order={titleSize} c="primary">
-					Inboxt
-				</Title>
-			)}
+		<Group gap={isLarge ? 12 : 8} wrap="nowrap">
+			<span
+				style={{
+					width: dot,
+					height: dot,
+					flex: 'none',
+					borderRadius: '50%',
+					backgroundColor: 'var(--mantine-color-primary-filled)',
+				}}
+			/>
+			<Text fz={isLarge ? 40 : 22} fw={700} lh={1.3} style={{ letterSpacing: '-0.02em' }}>
+				inboxt
+			</Text>
 		</Group>
 	);
 };

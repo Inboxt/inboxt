@@ -1,14 +1,13 @@
 .container {
-	background-color: var(--mantine-color-body);
-	color: var(--mantine-color-text);
-	box-shadow: 0 4px 12px rgba(0,0,0,.1);
+	font-family: var(--mantine-font-family);
+	background-color: var(--app-surface);
+	color: var(--app-text);
+	border-color: var(--app-border);
+	border-radius: 12px;
+	box-shadow: 0 10px 28px rgba(27, 31, 29, 0.14);
 	width: 100%;
 	max-width: 356px;
 	min-width: 280px;
-
-	@mixin dark {
-		background-color: var(--mantine-color-dark-5);
-	}
 
 	@media (max-width: 400px) {
 		max-width: 100%;

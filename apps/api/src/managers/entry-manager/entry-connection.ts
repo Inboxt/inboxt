@@ -1,4 +1,4 @@
-import { Field, ObjectType } from '@nestjs/graphql';
+import { Field, Int, ObjectType } from '@nestjs/graphql';
 
 import { Entry } from './entry.model';
 
@@ -30,4 +30,7 @@ export class EntryConnection {
 
 	@Field(() => PageInfo)
 	pageInfo: PageInfo;
+
+	@Field(() => Int)
+	totalCount: number;
 }

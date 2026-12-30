@@ -1,0 +1,29 @@
+.input {
+	background-color: var(--app-surface);
+}
+
+.card {
+	background-color: var(--app-surface);
+}
+
+.floating {
+	border-color: var(--app-border);
+	background-color: var(--app-surface);
+	box-shadow: 0 10px 28px rgba(27, 31, 29, 0.14);
+}
+
+.tooltip {
+	border-radius: 8px;
+	font-size: 12px;
+}
+
+/* `scale` rather than `transform`, so elements positioned with a transform don't jump. */
+.pressable {
+	transition:
+		scale 120ms ease,
+		background-color 120ms ease;
+
+	&:active:not(:disabled, [data-disabled]) {
+		scale: 0.96;
+	}
+}

@@ -1,9 +1,19 @@
-import { Resolver, Args, Mutation, Query } from '@nestjs/graphql';
+import {
+	Resolver,
+	Args,
+	Context,
+	Mutation,
+	Query,
+	ResolveField,
+	Parent,
+	Int,
+} from '@nestjs/graphql';
 
 import { VOID_RESPONSE } from '~common/constants/void';
 import { ActiveUserMeta, ActiveUserMetaType } from '~common/decorators/active-user-meta.decorator';
 import { ApiTokenAllowed } from '~common/decorators/api-token.decorator';
 import { Void } from '~common/models/void.model';
+import { GqlContext } from '~common/types/graphql-context';
 
 import { CreateLabelInput } from './dto/create-label.input';
 import { DeleteLabelInput } from './dto/delete-label.input';
@@ -14,6 +24,9 @@ import { LabelService } from './label.service';
 
 @Resolver(() => Label)
 export class LabelResolver {
+	/** Shared by all labels of a request, so listing them doesn't run a query for each. */
+	private readonly countsByRequest = new WeakMap<object, Promise<Map<string, number>>>();
+
 	constructor(private readonly labelService: LabelService) {}
 
 	@ApiTokenAllowed()
@@ -50,6 +63,21 @@ export class LabelResolver {
 		@Args('data') data: ReorderLabelsInput,
 	) {
 		return this.labelService.reorder(activeUser.id, data.ids);
+	}
+
+	@ResolveField('itemCount', () => Int, { nullable: true })
+	async itemCount(
+		@ActiveUserMeta() activeUser: ActiveUserMetaType,
+		@Parent() label: Label,
+		@Context() { req }: GqlContext,
+	) {
+		let counts = this.countsByRequest.get(req);
+		if (!counts) {
+			counts = this.labelService.countActiveItems(activeUser.id);
+			this.countsByRequest.set(req, counts);
+		}
+
+		return (await counts).get(label.id) ?? 0;
 	}
 
 	@ApiTokenAllowed()

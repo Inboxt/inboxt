@@ -1,4 +1,4 @@
-import { Button, Group, Stack, Text, Title, Flex } from '@mantine/core';
+import { Button, Group, Stack, Text, Flex } from '@mantine/core';
 import dayjs from 'dayjs';
 import { useState } from 'react';
 
@@ -35,13 +35,15 @@ export const SubscriptionList = ({
 	const isExpanded = expandedEmailIds.includes(emailId);
 	const title =
 		type === 'active'
-			? `Subscriptions (${subscriptions.length}):`
-			: `Unsubscribed Subscriptions (${subscriptions.length}):`;
+			? `Subscriptions (${subscriptions.length})`
+			: `Unsubscribed (${subscriptions.length})`;
 	const subsToShow = isExpanded ? subscriptions : subscriptions.slice(0, maxVisible);
 
 	return (
 		<Stack gap="xxxs">
-			<Title order={5}>{title}</Title>
+			<Text size="xs" fw={600} c="dimmed">
+				{title}
+			</Text>
 			{subsToShow.map((sub) => (
 				<Flex
 					key={sub.id}

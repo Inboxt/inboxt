@@ -1,15 +1,18 @@
 import { useQuery } from '@apollo/client/react';
-import { Alert, Button, Card, Flex, FileInput, Stack, Text, Title } from '@mantine/core';
+import { Button, FileButton, Stack, Text, UnstyledButton } from '@mantine/core';
 import { ContextModalProps } from '@mantine/modals';
-import { IconCsv, IconZip } from '@tabler/icons-react';
+import { IconCsv, IconZip, IconFileCheck, IconUpload } from '@tabler/icons-react';
 import { ReactNode, useState } from 'react';
 
 import { LabelsMultiSelect } from '@inboxt/ui';
 
 import { ButtonContainer } from '~components/ButtonContainer';
 import { Form } from '~components/Form';
+import { SettingsGroup, SettingsRow } from '~components/SettingsGroup';
 import { toastInfo } from '~components/Toast';
 import { Label, LABELS } from '~lib/graphql';
+
+import classes from './ImportModal.module.css';
 
 type ImportType = 'CSV' | 'ZIP_ARCHIVE';
 
@@ -26,7 +29,7 @@ const importOptions: {
 }[] = [
 	{
 		type: 'CSV',
-		label: 'CSV File',
+		label: 'CSV file',
 		icon: <IconCsv size={20} />,
 		description:
 			'Import a CSV file with the columns: name, url, description, date, and labels. Labels can be separated by commas (for example: home, reading, long label). This import might take some time to finish.',
@@ -34,7 +37,7 @@ const importOptions: {
 	},
 	{
 		type: 'ZIP_ARCHIVE',
-		label: 'Inboxt / Other ZIP',
+		label: 'Inboxt / other ZIP',
 		icon: <IconZip size={20} />,
 		description:
 			'Import a ZIP file exported from Inboxt, or any ZIP that contains HTML files or folders. If you import regular HTML files, any file with “newsletter” or “email” in its name will be saved as a newsletter.',
@@ -116,75 +119,77 @@ export const ImportModal = ({ id, context }: ContextModalProps<ImportModalProps>
 			{({ error }) => (
 				<Stack gap="xl" flex={1}>
 					{!selectedType && (
-						<Alert color="gray">
-							You can import your saved items using a CSV file or a ZIP archive. CSV
-							imports might take a bit longer to finish. Items will appear in your
-							library as they are processed in the background.
-						</Alert>
-					)}
+						<Stack gap="sm">
+							<SettingsGroup>
+								{importOptions.map((opt) => (
+									<SettingsRow
+										key={opt.type}
+										icon={opt.icon}
+										title={opt.label}
+										description={opt.description}
+										onClick={() => setSelectedType(opt.type)}
+									/>
+								))}
+							</SettingsGroup>
 
-					{!selectedType && (
-						<Stack>
-							{importOptions.map((opt) => (
-								<Card
-									key={opt.type}
-									onClick={() => setSelectedType(opt.type)}
-									style={{ cursor: 'pointer' }}
-								>
-									<Flex gap="sm" align="flex-start">
-										{opt.icon}
-										<Stack gap={2}>
-											<Text fw={500}>{opt.label}</Text>
-											<Text size="xs" c="dimmed">
-												{opt.description}
-											</Text>
-										</Stack>
-									</Flex>
-								</Card>
-							))}
+							<Text size="xs" c="dimmed">
+								CSV imports might take a bit longer. Items appear in your library as
+								they are processed in the background.
+							</Text>
 						</Stack>
 					)}
 
-					{selectedType && (
-						<Card>
-							<Stack gap="sm">
-								<Flex justify="space-between" align="center">
-									<Title order={5}>{selectedOption?.label}</Title>
-									<Button
-										variant="subtle"
-										size="xs"
-										onClick={() => {
-											setSelectedType(null);
-											setImportError(undefined);
+					{selectedType && selectedOption && (
+						<Stack gap="md">
+							<SettingsGroup>
+								<SettingsRow
+									icon={selectedOption.icon}
+									title={selectedOption.label}
+									description={selectedOption.description}
+								/>
+							</SettingsGroup>
+
+							<FileButton onChange={setFile} accept={selectedOption.accept}>
+								{(props) => (
+									<UnstyledButton
+										{...props}
+										className={classes.dropzone}
+										data-filled={file ? true : undefined}
+										onDragOver={(event) => event.preventDefault()}
+										onDrop={(event) => {
+											event.preventDefault();
+											setFile(event.dataTransfer.files[0] ?? null);
 										}}
-										disabled={loading}
-										type="button"
 									>
-										Change
-									</Button>
-								</Flex>
+										{file ? (
+											<IconFileCheck size={24} />
+										) : (
+											<IconUpload size={24} />
+										)}
+										<Text size="sm" fw={600} style={{ wordBreak: 'break-all' }}>
+											{file ? file.name : 'Choose a file or drop it here'}
+										</Text>
+										<Text size="xs" c="dimmed">
+											{file
+												? 'Click to choose a different file'
+												: selectedType === 'CSV'
+													? '.csv'
+													: '.zip'}
+										</Text>
+									</UnstyledButton>
+								)}
+							</FileButton>
 
-								<Text size="sm">{selectedOption?.description}</Text>
+							<LabelsMultiSelect
+								label="Apply labels (optional)"
+								labels={labelsData?.labels as Label[]}
+								loading={labelsLoading}
+								value={selectedLabelIds}
+								onChange={setSelectedLabelIds}
+							/>
 
-								<FileInput
-									label="Select File"
-									placeholder="Choose the export file"
-									value={file}
-									onChange={setFile}
-									accept={selectedOption?.accept}
-								/>
-
-								<LabelsMultiSelect
-									label="Apply labels"
-									labels={labelsData?.labels as Label[]}
-									loading={labelsLoading}
-									value={selectedLabelIds}
-									onChange={setSelectedLabelIds}
-								/>
-
-								{error}
-							</Stack>
-						</Card>
+							{error}
+						</Stack>
 					)}
 
 					<ButtonContainer mt="auto">
@@ -193,6 +198,7 @@ export const ImportModal = ({ id, context }: ContextModalProps<ImportModalProps>
 							onClick={() => {
 								if (selectedType) {
 									setSelectedType(null);
+									setFile(null);
 									setImportError(undefined);
 								} else {
 									context.closeModal(id);
@@ -200,7 +206,7 @@ export const ImportModal = ({ id, context }: ContextModalProps<ImportModalProps>
 							}}
 							disabled={loading}
 						>
-							Cancel
+							{selectedType ? 'Back' : 'Cancel'}
 						</Button>
 						<Button type="submit" loading={loading} disabled={!selectedType}>
 							Import

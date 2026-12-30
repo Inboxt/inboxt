@@ -1,0 +1,22 @@
+.dropzone {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	padding: 24px 16px;
+	border: 1px dashed var(--app-check);
+	border-radius: 12px;
+	background-color: var(--app-surface);
+	color: var(--app-muted);
+	text-align: center;
+
+	&:hover {
+		background-color: var(--app-hover);
+	}
+
+	&[data-filled] {
+		border-style: solid;
+		border-color: var(--mantine-color-primary-filled);
+		color: var(--app-text);
+	}
+}

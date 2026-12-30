@@ -1,31 +1,26 @@
-import { useMutation, useQuery } from '@apollo/client/react';
+import { useApolloClient, useMutation, useQuery } from '@apollo/client/react';
 import {
 	ActionIcon,
 	Anchor,
-	Badge,
 	Box,
-	Breadcrumbs,
 	Button,
 	Center,
-	Divider,
-	Flex,
 	Group,
 	MantineProvider,
 	Skeleton,
 	Stack,
 	Text,
-	Title,
 	Typography,
+	UnstyledButton,
 } from '@mantine/core';
 import { useDebouncedCallback, useDocumentTitle } from '@mantine/hooks';
 import { IconArrowLeft, IconHighlight } from '@tabler/icons-react';
 import { useCanGoBack, useNavigate, useParams, useRouter } from '@tanstack/react-router';
 import clsx from 'clsx';
-import dayjs from 'dayjs';
 import { useEffect, useRef, useState, UIEvent } from 'react';
 
-import { APP_PRIMARY_COLOR, READER_THEMES } from '@inboxt/common';
-import { theme } from '@inboxt/ui';
+import { READER_THEMES } from '@inboxt/common';
+import { LABEL_DOT_RING } from '@inboxt/ui';
 
 import { AppName } from '~components/AppName';
 import { HighlightableArticle } from '~components/HighlightableArticle';
@@ -45,8 +40,10 @@ import {
 	SavedItem,
 	GET_USER_STATS,
 } from '~lib/graphql';
-import { updateEntriesCacheForReadStatus } from '~lib/graphql/cache';
+import { syncReadItems } from '~lib/graphql/cache';
 import { Route } from '~routes/_auth._main.r.$id';
+
+import { appTheme } from '../../theme';
 
 import classes from './ReaderView.module.css';
 
@@ -63,21 +60,14 @@ export const ReaderView = () => {
 		variables: { query: { id } },
 		fetchPolicy: 'cache-and-network',
 	});
+	const client = useApolloClient();
 	const [updateReadingProgress] = useMutation(UPDATE_READING_PROGRESS, {
-		update(cache, { data }) {
-			const updated = data?.updateReadingProgress;
-			if (updated) {
-				updateEntriesCacheForReadStatus(cache, [updated as SavedItem]);
-			}
-		},
 		refetchQueries: [GET_USER_STATS],
 	});
 	const { nextId, prevId } = useAdjacentItems(id);
 
 	const [lastResumedId, setLastResumedId] = useState<string | null>(null);
 	const [currentProgress, setCurrentProgress] = useState(0);
-	const [toolbarVisible, setToolbarVisible] = useState(true);
-	const [headerVisible, setHeaderVisible] = useState(true);
 	const [headerCollapsed, setHeaderCollapsed] = useState(false);
 	const [isActionsLoading, setIsActionsLoading] = useState(false);
 	const prevScrollTop = useRef(0);
@@ -85,16 +75,45 @@ export const ReaderView = () => {
 	const isRestoringScroll =
 		!!data?.savedItem && lastResumedId !== id && (data.savedItem.readingProgress || 0) > 0;
 
-	const debouncedUpdateProgress = useDebouncedCallback((progress: number) => {
-		void updateReadingProgress({
-			variables: {
-				data: {
-					id,
-					progress,
-				},
-			},
-		});
-	}, 1000);
+	const isMounted = useRef(false);
+	const readItems = useRef<SavedItem[]>([]);
+
+	// Takes the article's id, as by the time it runs another article may be open.
+	const saveProgress = useDebouncedCallback(
+		async (itemId: string, progress: number) => {
+			const result = await updateReadingProgress({
+				variables: { data: { id: itemId, progress } },
+			});
+
+			const updated = result.data?.updateReadingProgress as SavedItem | undefined;
+			if (!updated?.readAt) {
+				return;
+			}
+
+			if (isMounted.current) {
+				readItems.current.push(updated);
+			} else {
+				syncReadItems(client, [updated]);
+			}
+		},
+		{ delay: 1000, flushOnUnmount: true },
+	);
+
+	// Save right away when moving on to another article.
+	useEffect(() => () => saveProgress.flush(), [id, saveProgress]);
+
+	// Next and Previous follow the list behind the reader, so finished articles leave it on exit.
+	useEffect(() => {
+		isMounted.current = true;
+
+		return () => {
+			isMounted.current = false;
+			if (readItems.current.length > 0) {
+				syncReadItems(client, readItems.current);
+				readItems.current = [];
+			}
+		};
+	}, [client]);
 
 	const handleScroll = (e: UIEvent<HTMLDivElement>) => {
 		const container = e.currentTarget;
@@ -107,7 +126,10 @@ export const ReaderView = () => {
 
 		const progress = Math.min(1, Math.max(0, scrollTop / maxScroll));
 		setCurrentProgress(progress);
-		debouncedUpdateProgress(progress);
+		// Until the saved place is restored, scroll events come from us, not from reading.
+		if (lastResumedId === id) {
+			void saveProgress(id, progress);
+		}
 
 		if (!isAboveMdScreen) {
 			const isScrollingDown = scrollTop > prevScrollTop.current;
@@ -121,11 +143,8 @@ export const ReaderView = () => {
 			} else {
 				setHeaderCollapsed(false);
 			}
-
-			setHeaderVisible(true);
 		} else {
 			// Desktop: "just sits there" and doesn't care about scrolling
-			setHeaderVisible(true);
 			setHeaderCollapsed(false);
 		}
 
@@ -170,7 +189,8 @@ export const ReaderView = () => {
 			const progress = savedItem.readingProgress || 0;
 			const container = readerRef.current;
 
-			if (progress === 0 && loading) {
+			// While loading the page shows a placeholder, which is too short to scroll.
+			if (loading) {
 				return;
 			}
 
@@ -186,13 +206,15 @@ export const ReaderView = () => {
 			// We need to wait a bit for the content to be rendered to get accurate scrollHeight
 			// But since we are using useEffect with data as dependency, it should be mostly fine.
 			// However, images might still be loading.
-			setTimeout(() => {
+			const timer = window.setTimeout(() => {
 				const { scrollHeight, clientHeight } = container;
 				container.scrollTop = progress * (scrollHeight - clientHeight);
 				setLastResumedId(id);
 				setHeaderCollapsed(false);
 				prevScrollTop.current = container.scrollTop;
 			}, 100);
+
+			return () => window.clearTimeout(timer);
 		}
 	}, [data?.savedItem, id, lastResumedId, loading]);
 
@@ -215,9 +237,20 @@ export const ReaderView = () => {
 		};
 	}, []);
 
+	// The browser and status bar match the reader while it's open.
 	useEffect(() => {
-		setToolbarVisible(true);
-		setHeaderVisible(true);
+		const meta = document.querySelector('meta[name="theme-color"]');
+		const previous = meta?.getAttribute('content');
+		meta?.setAttribute('content', READER_THEMES[effectiveTheme].background);
+
+		return () => {
+			if (previous) {
+				meta?.setAttribute('content', previous);
+			}
+		};
+	}, [effectiveTheme]);
+
+	useEffect(() => {
 		setHeaderCollapsed(false);
 	}, [id]);
 
@@ -225,6 +258,18 @@ export const ReaderView = () => {
 	const title = savedItem?.title || '';
 	const trimmedTitle = title.length > 50 ? title.slice(0, 50).trimEnd() + '...' : title;
 	useDocumentTitle(trimmedTitle ? `${trimmedTitle} | Inboxt` : 'Inboxt');
+
+	const readTimeMinutes = Math.ceil((savedItem?.wordCount || 0) / 240);
+	// Without a source domain a lone "2 min" reads as noise, so fall back to the author.
+	const headerSource = savedItem?.sourceDomain || savedItem?.author;
+	const progressPercent = Math.round(currentProgress * 100);
+	const eyebrow = [
+		headerSource,
+		`${readTimeMinutes} min`,
+		progressPercent > 0 ? `${progressPercent}% read` : null,
+	]
+		.filter(Boolean)
+		.join(' · ');
 
 	const { selectedText, highlightSelection, rangeRect, hasValidSelection } = useTextHighlighting(
 		undefined,
@@ -290,7 +335,7 @@ export const ReaderView = () => {
 					READER_THEMES[effectiveTheme],
 					contentSettings,
 				)}
-				theme={theme}
+				theme={appTheme}
 				cssVariablesSelector="#reader-root"
 			>
 				{loading ? (
@@ -300,15 +345,24 @@ export const ReaderView = () => {
 						<Box
 							className={clsx(
 								classes.headerContainer,
-								!headerVisible && classes.headerHidden,
 								headerCollapsed && classes.headerCollapsed,
 							)}
 						>
-							<Group onClick={handleGoBack} align="center" justify="center">
-								<Flex hiddenFrom="md">
-									<IconArrowLeft />
-								</Flex>
-								<AppName size="md" variant={isAboveXsScreen ? 'full' : 'short'} />
+							<Group
+								onClick={handleGoBack}
+								align="center"
+								gap="xs"
+								wrap="nowrap"
+								style={isAboveMdScreen ? undefined : { flex: 1, minWidth: 0 }}
+							>
+								<UnstyledButton
+									className={classes.backButton}
+									hiddenFrom="md"
+									aria-label="Back"
+								>
+									<IconArrowLeft size={18} stroke={1.75} />
+								</UnstyledButton>
+								<AppName />
 							</Group>
 
 							{selectedText && rangeRect && hasValidSelection ? (
@@ -348,13 +402,15 @@ export const ReaderView = () => {
 						</Box>
 
 						<Box visibleFrom="md" className={classes.readerSettingsContainer}>
-							<ReaderSettingsOptions
-								item={(data?.savedItem as SavedItem) || null}
-								loading={isActionsLoading}
-								onLoadingChange={setIsActionsLoading}
-								onActionComplete={handleActionComplete}
-								showAllOptions
-							/>
+							<Box className={classes.readerSettingsCard}>
+								<ReaderSettingsOptions
+									item={(data?.savedItem as SavedItem) || null}
+									loading={isActionsLoading}
+									onLoadingChange={setIsActionsLoading}
+									onActionComplete={handleActionComplete}
+									showAllOptions
+								/>
+							</Box>
 						</Box>
 
 						<Box style={{ position: 'relative', flex: 1 }}>
@@ -378,49 +434,62 @@ export const ReaderView = () => {
 									transition: 'opacity 0.2s ease-in-out',
 								}}
 							>
-								<Center pt="xxl">
+								<Center className={classes.article}>
 									<Box className={classes.readerContent}>
-										<Stack gap="xl">
+										<Stack gap={28}>
 											{savedItem && (
 												<>
-													<Stack gap="xxs">
-														<Breadcrumbs separator="•">
-															<Text>
-																{dayjs(savedItem.createdAt).format(
-																	'MMMM D, YYYY HH:mm',
+													<Box>
+														<Box className={classes.eyebrow}>
+															{eyebrow}
+														</Box>
+
+														<h1 className={classes.readerTitle}>
+															{savedItem.title}
+														</h1>
+
+														{Boolean(savedItem.labels?.length) && (
+															<Box className={classes.labels}>
+																{(savedItem.labels || []).map(
+																	(label) => (
+																		<span
+																			key={label.id}
+																			className={
+																				classes.label
+																			}
+																		>
+																			<span
+																				className={
+																					classes.labelDot
+																				}
+																				style={{
+																					backgroundColor:
+																						label.color,
+																					boxShadow:
+																						LABEL_DOT_RING,
+																				}}
+																			/>
+																			{label.name}
+																		</span>
+																	),
 																)}
-															</Text>
-															<Text>{`${Math.ceil((savedItem.wordCount || 0) / 240)} min read`}</Text>
-														</Breadcrumbs>
+															</Box>
+														)}
 
-														<Title order={2}>{savedItem.title}</Title>
-
-														<Group gap={6}>
-															{savedItem.author && (
-																<Text>
-																	{`By ${savedItem.author}`}
-																	{savedItem.sourceDomain
-																		? ','
-																		: ''}
-																</Text>
-															)}
-															{savedItem.sourceDomain && (
-																<Text>
-																	{savedItem.sourceDomain}
-																</Text>
-															)}
+														<Box className={classes.byline}>
+															{savedItem.sourceDomain &&
+																savedItem.author && (
+																	<span>{`By ${savedItem.author}`}</span>
+																)}
 															{savedItem.originalUrl && (
-																<>
-																	<Text>•</Text>
-																	<Anchor
-																		href={savedItem.originalUrl}
-																		target="_blank"
-																	>
-																		See original
-																	</Anchor>
-																</>
+																<Anchor
+																	inherit
+																	href={savedItem.originalUrl}
+																	target="_blank"
+																>
+																	See original
+																</Anchor>
 															)}
-
 															{savedItem.newsletter?.subscription && (
 																<NewsletterSubscriptionButton
 																	subscription={
@@ -429,38 +498,17 @@ export const ReaderView = () => {
 																	}
 																/>
 															)}
-														</Group>
-
-														<Group gap={6}>
-															{(savedItem.labels || []).map(
-																(label) => (
-																	<Badge
-																		size="sm"
-																		radius="sm"
-																		color={label.color}
-																		autoContrast={
-																			label.color !==
-																			APP_PRIMARY_COLOR
-																		}
-																	>
-																		{label.name}
-																	</Badge>
-																),
-															)}
-														</Group>
-													</Stack>
-													<Divider color="var(--reader-border-color)" />
+														</Box>
+													</Box>
 												</>
 											)}
 
 											{!error && savedItem && !content && (
-												<Text ta="center">
-													{savedItem.description ?? ''}
-												</Text>
+												<Text>{savedItem.description ?? ''}</Text>
 											)}
 
 											{!error && savedItem && content && (
-												<Typography className={classes.typography}>
+												<Typography>
 													<HighlightableArticle
 														content={content || null}
 														data={savedItem as SavedItem}
@@ -491,13 +539,7 @@ export const ReaderView = () => {
 						</Box>
 
 						{savedItem && (
-							<Box
-								className={clsx(
-									classes.bottomToolbar,
-									!toolbarVisible && classes.bottomToolbarHidden,
-								)}
-								hiddenFrom="md"
-							>
+							<Box className={classes.bottomToolbar} hiddenFrom="md">
 								<ItemsOptions
 									items={[savedItem as SavedItem]}
 									mode="reader-toolbar"

@@ -3,7 +3,7 @@ import { useTextSelection } from '@mantine/hooks';
 import { RefObject, useMemo, useState, useEffect, useRef } from 'react';
 
 import { toastError } from '~components/Toast';
-import { CREATE_HIGHLIGHT, DELETE_HIGHLIGHTS } from '~lib/graphql';
+import { CREATE_HIGHLIGHT, DELETE_HIGHLIGHTS, NAV_COUNTS } from '~lib/graphql';
 import { parseError } from '~utils/parse-error.ts';
 
 import {
@@ -28,8 +28,12 @@ export function useTextHighlighting(
 
 	const hoverClearTimeout = useRef<number | null>(null);
 
-	const [createHighlight, { error }] = useMutation(CREATE_HIGHLIGHT);
-	const [deleteHighlights] = useMutation(DELETE_HIGHLIGHTS);
+	const [createHighlight, { error }] = useMutation(CREATE_HIGHLIGHT, {
+		refetchQueries: [NAV_COUNTS],
+	});
+	const [deleteHighlights] = useMutation(DELETE_HIGHLIGHTS, {
+		refetchQueries: [NAV_COUNTS],
+	});
 
 	// clear any hovered highlight when the user starts a new text selection
 	useEffect(() => {
@@ -277,6 +281,7 @@ export function useTextHighlighting(
 		hasValidSelection,
 		highlightSelection,
 		rangeRect,
+		currentRange,
 		hoveredHighlight,
 		hoveredRect,
 		unhighlight,

@@ -1,56 +1,20 @@
 import { useQuery } from '@apollo/client/react';
-import { Box, Card, Group, Loader, SimpleGrid, Stack, Text } from '@mantine/core';
+import { Box, Loader, Stack, Text } from '@mantine/core';
 import { ContextModalProps } from '@mantine/modals';
-import {
-	IconBook,
-	IconCalendar,
-	IconClock,
-	IconHistory,
-	IconInbox,
-	IconProps,
-	IconTrendingUp,
-} from '@tabler/icons-react';
-import React from 'react';
 
+import { SettingsGroup, SettingsRow } from '~components/SettingsGroup';
 import { GET_USER_STATS } from '~lib/graphql';
 
-const StatCard = ({
+const Stat = ({
 	label,
 	value,
-	icon: Icon,
 	description,
 }: {
 	label: string;
 	value: string | number;
-	icon: React.ComponentType<IconProps>;
-	description?: string;
+	description: string;
 }) => (
-	<Card p="md">
-		<Group justify="space-between" wrap="nowrap" align="flex-start">
-			<Text size="xs" c="dimmed" fw={700} tt="uppercase">
-				{label}
-			</Text>
-
-			<Icon
-				size={20}
-				stroke={1.5}
-				color="var(--mantine-color-dimmed)"
-				style={{ flexShrink: 0 }}
-			/>
-		</Group>
-
-		<Group align="flex-end" gap="xs" mt="md">
-			<Text size="xl" fw={700}>
-				{value}
-			</Text>
-		</Group>
-
-		{description && (
-			<Text size="xs" c="dimmed" mt={7}>
-				{description}
-			</Text>
-		)}
-	</Card>
+	<SettingsRow title={label} description={description} action={<Text fw={700}>{value}</Text>} />
 );
 
 export const StatsModal = ({ id: _id, context: _context }: ContextModalProps) => {
@@ -71,67 +35,57 @@ export const StatsModal = ({ id: _id, context: _context }: ContextModalProps) =>
 	}
 
 	return (
-		<Stack gap="lg" p="md">
-			<SimpleGrid cols={{ base: 1, sm: 3 }}>
-				<StatCard
+		<Stack gap="lg">
+			<SettingsGroup title="Items read">
+				<Stat
 					label="All time"
 					value={stats.itemsReadCountAllTime}
-					icon={IconHistory}
 					description="Total items read"
 				/>
 
-				<StatCard
-					label="This Week"
+				<Stat
+					label="This week"
 					value={stats.itemsReadCountWeek}
-					icon={IconCalendar}
 					description="Items read this week"
 				/>
 
-				<StatCard
-					label="This Month"
+				<Stat
+					label="This month"
 					value={stats.itemsReadCountMonth}
-					icon={IconCalendar}
 					description="Items read this month"
 				/>
-			</SimpleGrid>
+			</SettingsGroup>
 
-			<SimpleGrid cols={{ base: 1, sm: 2 }}>
-				<StatCard
-					label="Time Read"
+			<SettingsGroup title="Habits">
+				<Stat
+					label="Time read"
 					value={`~${Math.floor(stats.estimatedReadingTimeCompleted / 60)}h ${Math.round(
 						stats.estimatedReadingTimeCompleted % 60,
 					)}m`}
-					icon={IconClock}
 					description={`${stats.wordsReadCount.toLocaleString()} words read`}
 				/>
 
-				<StatCard
-					label="Unread vs Read"
+				<Stat
+					label="Unread vs read"
 					value={`${stats.unreadCount} / ${stats.readCount}`}
-					icon={IconInbox}
 					description="Current backlog vs total read"
 				/>
-			</SimpleGrid>
-
-			<SimpleGrid cols={{ base: 1, sm: 2 }}>
-				<StatCard
-					label="Avg Article Length"
+				<Stat
+					label="Average article length"
 					value={`${Math.round(stats.averageArticleLength)} words`}
-					icon={IconBook}
 					description={`~${Math.round(stats.averageArticleLength / 240)} min per article`}
 				/>
 
-				<StatCard
-					label="Avg Time to Finish"
+				<Stat
+					label="Average time to finish"
 					value={
 						stats.averageTimeToFinish
 							? `${stats.averageTimeToFinish.toFixed(1)} days`
 							: 'N/A'
 					}
-					icon={IconTrendingUp}
 					description="Average time from saving to reading"
 				/>
-			</SimpleGrid>
+			</SettingsGroup>
 
 			<Text size="xs" c="dimmed" ta="center">
 				Stats reflect items automatically completed in the reader or manually marked as

@@ -4,13 +4,32 @@ import { SavedItem } from '~lib/graphql';
 
 import type { ExportDataModalProps } from '~modals/ExportDataModal/ExportDataModal.tsx';
 
+const slideUp = {
+	transition: {
+		in: { transform: 'translateY(0)' },
+		out: { transform: 'translateY(100%)' },
+		transitionProperty: 'transform',
+	},
+	duration: 280,
+};
+
+const openModal = (options: Parameters<typeof mantineModals.openContextModal>[0]) => {
+	const fillsScreen =
+		options.className?.includes('fullscreen-modal') &&
+		window.matchMedia('(max-width: 768px)').matches;
+
+	return mantineModals.openContextModal(
+		fillsScreen ? { ...options, transitionProps: slideUp } : options,
+	);
+};
+
 export const modals = {
 	openLabelsModal: () => {
-		return mantineModals.openContextModal({
+		return openModal({
 			modal: 'labels',
 			size: 540,
 			centered: true,
-			title: 'Manage Labels',
+			title: 'Labels',
 			closeOnEscape: false,
 			innerProps: {},
 			className: 'fullscreen-modal fullscreen-modal-fixed-footer',
@@ -24,7 +43,7 @@ export const modals = {
 		itemIds: string[];
 		onClose?: () => void;
 	}) => {
-		return mantineModals.openContextModal({
+		return openModal({
 			modal: 'labelsSelection',
 			size: 540,
 			centered: true,
@@ -37,7 +56,7 @@ export const modals = {
 	},
 
 	openProfileModal: () => {
-		return mantineModals.openContextModal({
+		return openModal({
 			modal: 'profile',
 			size: 640,
 			centered: true,
@@ -47,41 +66,41 @@ export const modals = {
 		});
 	},
 	openStatsModal: () => {
-		return mantineModals.openContextModal({
+		return openModal({
 			modal: 'stats',
 			size: 640,
 			centered: true,
-			title: 'Reading Stats',
+			title: 'Reading stats',
 			innerProps: {},
 			className: 'fullscreen-modal',
 		});
 	},
 
 	openCreateLabelModal: () => {
-		return mantineModals.openContextModal({
+		return openModal({
 			modal: 'createLabel',
 			size: 540,
 			centered: true,
-			title: 'Create Label',
+			title: 'Create label',
 			innerProps: {},
 		});
 	},
 
 	openVerifyEmailModal: () => {
-		return mantineModals.openContextModal({
+		return openModal({
 			modal: 'verifyEmail',
 			size: 540,
-			title: 'Verify Email',
+			title: 'Verify email',
 			innerProps: {},
 			className: 'fullscreen-modal',
 		});
 	},
 
 	openEmailsModal: () => {
-		return mantineModals.openContextModal({
+		return openModal({
 			modal: 'emails',
 			size: 640,
-			title: 'Emails',
+			title: 'Email addresses',
 			centered: true,
 			innerProps: {},
 			className: 'fullscreen-modal fullscreen-modal-fixed-footer',
@@ -89,17 +108,17 @@ export const modals = {
 	},
 
 	openDeleteAccountModal: () => {
-		return mantineModals.openContextModal({
+		return openModal({
 			modal: 'deleteAccount',
 			size: 540,
-			title: 'Delete Account',
+			title: 'Delete account',
 			centered: true,
 			innerProps: {},
 		});
 	},
 
 	openAddContentModal: () => {
-		return mantineModals.openContextModal({
+		return openModal({
 			modal: 'addContent',
 			size: 540,
 			title: 'Add',
@@ -111,6 +130,7 @@ export const modals = {
 	openConfirmModal: (payload: Record<string, unknown>) => {
 		return mantineModals.openConfirmModal({
 			size: 540,
+			styles: { body: { fontSize: 'var(--mantine-font-size-sm)' } },
 			groupProps: {
 				justify: 'space-between',
 			},
@@ -119,7 +139,7 @@ export const modals = {
 	},
 
 	openExportDataModal: ({ title, type }: ExportDataModalProps & { title: string }) => {
-		return mantineModals.openContextModal({
+		return openModal({
 			modal: 'exportData',
 			size: 640,
 			centered: true,
@@ -132,21 +152,21 @@ export const modals = {
 	},
 
 	openImportModal: () => {
-		return mantineModals.openContextModal({
+		return openModal({
 			modal: 'import',
 			size: 640,
 			centered: true,
-			title: 'Import Data',
+			title: 'Import data',
 			innerProps: {},
 			className: 'fullscreen-modal',
 		});
 	},
 
 	openApiTokensModal: () => {
-		return mantineModals.openContextModal({
+		return openModal({
 			modal: 'apiTokens',
 			size: 640,
-			title: 'API Tokens',
+			title: 'API tokens',
 			centered: true,
 			innerProps: {},
 			className: 'fullscreen-modal fullscreen-modal-fixed-footer',
@@ -154,10 +174,10 @@ export const modals = {
 	},
 
 	openCreateApiTokenModal: (innerProps: { onCreated?: () => void } = {}) => {
-		return mantineModals.openContextModal({
+		return openModal({
 			modal: 'createApiToken',
 			size: 640,
-			title: 'Create API Token',
+			title: 'Create API token',
 			centered: true,
 			innerProps,
 			className: 'fullscreen-modal',
@@ -165,11 +185,11 @@ export const modals = {
 	},
 
 	openSavedQueriesModal: () => {
-		return mantineModals.openContextModal({
+		return openModal({
 			modal: 'savedQueries',
 			size: 540,
 			centered: true,
-			title: 'Manage Saved Queries',
+			title: 'Saved queries',
 			closeOnEscape: false,
 			innerProps: {},
 			className: 'fullscreen-modal fullscreen-modal-fixed-footer',
@@ -177,21 +197,21 @@ export const modals = {
 	},
 
 	openCreateSavedQueryModal: (innerProps: { query?: string } = {}) => {
-		return mantineModals.openContextModal({
+		return openModal({
 			modal: 'createSavedQuery',
 			size: 540,
 			centered: true,
-			title: 'Save Search',
+			title: 'Save search',
 			innerProps,
 		});
 	},
 
 	openEditInfoModal: ({ item }: { item: SavedItem }) => {
-		return mantineModals.openContextModal({
+		return openModal({
 			modal: 'editInfo',
 			size: 540,
 			centered: true,
-			title: 'Edit Item Metadata',
+			title: 'Edit item details',
 			innerProps: { item },
 			className: 'fullscreen-modal',
 		});

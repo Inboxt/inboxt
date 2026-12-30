@@ -1,0 +1,55 @@
+.heading {
+	margin: 0 0 6px 2px;
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--app-muted);
+}
+
+.group {
+	overflow: hidden;
+	border: 1px solid var(--app-border);
+	border-radius: 12px;
+	background-color: var(--app-surface);
+
+	& > * + * {
+		border-top: 1px solid var(--app-border);
+	}
+}
+
+.row {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	width: 100%;
+	min-height: 52px;
+	padding: 10px 14px;
+	color: inherit;
+	text-align: left;
+	text-decoration: none;
+}
+
+button.row,
+a.row {
+	cursor: pointer;
+
+	&:hover {
+		background-color: var(--app-hover);
+	}
+}
+
+.title {
+	font-size: 14px;
+	font-weight: 500;
+	overflow-wrap: anywhere;
+}
+
+.description {
+	font-size: 12px;
+	line-height: 1.45;
+	color: var(--app-muted);
+	overflow-wrap: anywhere;
+}
+
+.danger .title {
+	color: var(--mantine-color-red-7);
+}

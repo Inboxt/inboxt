@@ -1,4 +1,4 @@
-import { Group, Stack, Text, Title, Radio, SimpleGrid, Box } from '@mantine/core';
+import { UnstyledButton } from '@mantine/core';
 
 import { READER_THEMES, ReaderTheme } from '@inboxt/common';
 
@@ -14,34 +14,35 @@ export const FormReadingThemeSettings = () => {
 		...(Object.keys(READER_THEMES) as (keyof typeof READER_THEMES)[]),
 	];
 
-	const cards = themeOptions.map((value) => {
-		const label = value.charAt(0).toUpperCase() + value.slice(1);
-		const bg =
-			value === 'auto'
-				? 'linear-gradient(90deg, #ffffff 50%, #1A1B1E 50%)'
-				: READER_THEMES[value].background;
-
-		return (
-			<Radio.Card className={classes.root} radius="sm" value={value} key={value}>
-				<Group wrap="nowrap" align="flex-start">
-					<Box bg={bg} className={classes.icon} />
-					<Text className={classes.label}>{label}</Text>
-				</Group>
-			</Radio.Card>
-		);
-	});
-
 	return (
-		<Stack>
-			<Title order={4} visibleFrom="xs">
-				Theme
-			</Title>
+		<div className={classes.grid} role="radiogroup" aria-label="Reader theme">
+			{themeOptions.map((value) => {
+				const preview =
+					value === 'auto'
+						? {
+								background: `linear-gradient(105deg, ${READER_THEMES.light.background} 50%, ${READER_THEMES.dark.background} 50%)`,
+								color: '#808080',
+							}
+						: {
+								background: READER_THEMES[value].background,
+								color: READER_THEMES[value].text,
+							};
 
-			<Radio.Group value={theme} onChange={(value) => setReaderTheme(value as ReaderTheme)}>
-				<SimpleGrid cols={2} spacing="xxs">
-					{cards}
-				</SimpleGrid>
-			</Radio.Group>
-		</Stack>
+				return (
+					<UnstyledButton
+						key={value}
+						role="radio"
+						aria-checked={theme === value}
+						className={classes.tile}
+						onClick={() => setReaderTheme(value)}
+					>
+						<span className={classes.preview} style={preview} aria-hidden>
+							Aa
+						</span>
+						{value.charAt(0).toUpperCase() + value.slice(1)}
+					</UnstyledButton>
+				);
+			})}
+		</div>
 	);
 };

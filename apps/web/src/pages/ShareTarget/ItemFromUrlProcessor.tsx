@@ -24,7 +24,7 @@ export const ItemFromUrlProcessor = ({ url }: ItemFromUrlProcessorProps) => {
 
 			if (!url) {
 				toastError({
-					title: 'Invalid Share',
+					title: 'Invalid share',
 					description: 'No URL found to save.',
 				});
 				await navigate({ to: '/' });
@@ -69,7 +69,7 @@ export const ItemFromUrlProcessor = ({ url }: ItemFromUrlProcessorProps) => {
 		<Center h="100vh">
 			<Stack align="center" gap="sm">
 				<Loader size="lg" />
-				<Text>Saving to Inbox...</Text>
+				<Text>Saving to Inboxt...</Text>
 			</Stack>
 		</Center>
 	);

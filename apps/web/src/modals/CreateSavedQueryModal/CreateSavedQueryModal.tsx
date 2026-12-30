@@ -1,5 +1,5 @@
 import { useMutation } from '@apollo/client/react';
-import { Stack, TextInput, Button, Card } from '@mantine/core';
+import { Stack, TextInput, Button, Box } from '@mantine/core';
 import { useForm, schemaResolver } from '@mantine/form';
 import { ContextModalProps } from '@mantine/modals';
 
@@ -40,7 +40,7 @@ export const CreateSavedQueryModal = ({
 		>
 			{({ error }) => (
 				<Stack gap="xl">
-					<Card>
+					<Box>
 						<Stack gap="md">
 							<TextInput
 								label="Name"
@@ -57,7 +57,7 @@ export const CreateSavedQueryModal = ({
 						</Stack>
 
 						{error}
-					</Card>
+					</Box>
 
 					<ButtonContainer>
 						<Button

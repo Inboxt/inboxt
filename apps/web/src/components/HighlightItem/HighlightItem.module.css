@@ -1,45 +1,116 @@
 .highlight {
-	border: 0 solid var(--mantine-color-gray-4);
-	border-bottom-width: 1px;
+	position: relative;
+	padding: 16px 20px;
+	border-bottom: 1px solid var(--app-border);
 	cursor: pointer;
-
-	@mixin dark {
-		border-color: var(--mantine-color-dark-4);
-	}
-
 	-webkit-tap-highlight-color: transparent;
 	-webkit-touch-callout: none;
 	user-select: none;
 	-webkit-user-select: none;
-}
 
-@media (hover: hover) and (pointer: fine) {
-	.highlight {
+	@media (hover: hover) and (pointer: fine) {
 		user-select: auto;
 		-webkit-user-select: auto;
+
+		&:hover {
+			background-color: var(--app-hover);
+		}
+	}
+
+	&:active:not([data-selected]) {
+		background-color: var(--app-hover);
+	}
+
+	/* After hover, so a selected row keeps its tint. */
+	&[data-selected] {
+		background-color: var(--mantine-color-primary-light);
 	}
 }
 
-
-.breadcrumb {
-	flex-wrap: wrap;
-	padding-right: 44px;
-	max-width: 100%;
-	row-gap: var(--mantine-spacing-xxs);
+.selectBox {
+	display: flex;
+	flex: none;
+	padding-top: 1px;
 }
 
-@media (max-width: $mantine-breakpoint-xs) {
-	.breadcrumb {
-		padding-right: 32px;
+/* Phone rows line up with the article rows. */
+@media (max-width: $mantine-breakpoint-md) {
+	.highlight {
+		margin: 0 4px;
+		padding: 14px 12px;
+		border-bottom: 0;
+		border-radius: 12px;
+	}
+
+	.highlight::after {
+		content: '';
+		position: absolute;
+		left: 12px;
+		right: 12px;
+		bottom: 0;
+		height: 1px;
+		background-color: var(--app-border);
+	}
+
+	.highlight .meta {
+		gap: 8px;
+		min-height: 18px;
+	}
+
+	/* As wide as a checkbox, which replaces the icon while selecting. */
+	.highlight .lead {
+		width: 18px;
+	}
+
+	:global([data-index]):has(+ :global([data-index]) > [data-selected])
+		> .highlight[data-selected] {
+		border-bottom-left-radius: 0;
+		border-bottom-right-radius: 0;
+	}
+
+	:global([data-index]):has(> [data-selected])
+		+ :global([data-index])
+		> .highlight[data-selected] {
+		border-top-left-radius: 0;
+		border-top-right-radius: 0;
 	}
 }
 
-.text {
-	color: var(--mantine-color-dark-5);
-	word-break: break-word;
-	white-space: normal;
+.meta {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	min-height: 18px;
+	font-size: 13px;
+	color: var(--app-muted);
+}
 
-	@mixin dark {
-		color: var(--mantine-color-dark-2);
-	}
+.lead {
+	display: flex;
+	flex: none;
+}
+
+.source {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.quote {
+	margin-top: 8px;
+	padding-left: 12px;
+	border-left: 3px solid var(--mantine-color-yellow-4);
+	font-size: 15px;
+	line-height: 1.55;
+	overflow-wrap: anywhere;
+}
+
+.actions {
+	position: absolute;
+	top: 10px;
+	right: 16px;
+	background-color: var(--app-surface);
+	border: 1px solid var(--app-border);
+	border-radius: 10px;
+	padding: 2px;
 }

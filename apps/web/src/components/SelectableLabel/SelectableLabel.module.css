@@ -4,10 +4,10 @@
 	align-items: center;
 	justify-content: space-between;
 	width: 100%;
-	padding: var(--mantine-spacing-xxxs) 0;
+	min-height: 44px;
+	padding: 8px 14px;
 	user-select: none;
 	column-gap: var(--mantine-spacing-md);
-	
 }
 
 .selectableLabelGroup {
@@ -19,4 +19,8 @@
 .selectableLabelText {
 	overflow: hidden;
 	text-overflow: ellipsis;
+}
+
+.selectableLabel:hover {
+	background-color: var(--app-hover);
 }

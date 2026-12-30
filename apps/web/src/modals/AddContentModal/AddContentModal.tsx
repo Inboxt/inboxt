@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@apollo/client/react';
-import { Button, Card, Stack, TextInput } from '@mantine/core';
+import { Button, Stack, TextInput, Box } from '@mantine/core';
 import { useForm, schemaResolver } from '@mantine/form';
 import { ContextModalProps } from '@mantine/modals';
 
@@ -9,7 +9,7 @@ import { LabelsMultiSelect } from '@inboxt/ui';
 import { ButtonContainer } from '~components/ButtonContainer';
 import { Form } from '~components/Form';
 import { toastInfo } from '~components/Toast';
-import { ADD_ARTICLE_FROM_URL, ENTRIES, Label, LABELS } from '~lib/graphql';
+import { ADD_ARTICLE_FROM_URL, ENTRIES, Label, LABELS, NAV_COUNTS } from '~lib/graphql';
 
 export const AddContentModal = ({ id, context }: ContextModalProps) => {
 	const [addItemFromUrlMutation, { loading, error }] = useMutation(ADD_ARTICLE_FROM_URL);
@@ -35,7 +35,7 @@ export const AddContentModal = ({ id, context }: ContextModalProps) => {
 					labelIds: values.labels,
 				},
 			},
-			refetchQueries: [ENTRIES],
+			refetchQueries: [ENTRIES, NAV_COUNTS],
 		});
 
 		toastInfo({
@@ -50,7 +50,7 @@ export const AddContentModal = ({ id, context }: ContextModalProps) => {
 		<Form onSubmit={form.onSubmit(handleAddContent)} error={error} setErrors={form.setErrors}>
 			{({ error }) => (
 				<Stack gap="xl">
-					<Card>
+					<Box>
 						<Stack gap="md">
 							<TextInput
 								placeholder="https://inboxt.app/"
@@ -69,7 +69,7 @@ export const AddContentModal = ({ id, context }: ContextModalProps) => {
 
 							{error}
 						</Stack>
-					</Card>
+					</Box>
 
 					<ButtonContainer>
 						<Button

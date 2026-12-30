@@ -2,6 +2,7 @@ import { EMAIL_CHANGED_PASSWORD } from '~common/constants/email.constants';
 
 import appHeader from './elements/appHeader';
 import baseStyles from './elements/baseStyles';
+import card from './elements/card';
 import footer from './elements/footer';
 import header from './elements/header';
 
@@ -15,9 +16,8 @@ export const passwordChangedTemplate = ({ timestamp }: { timestamp: string }) =>
 	<mj-body>
 		${appHeader()}
 		
-		<mj-section>
-			<mj-column>
-				${header('🔒 Password changed successfully')}
+		${card(`
+				${header('Password changed successfully')}
 				
 				<mj-text>
 					The password for your Inboxt account was successfully changed on ${timestamp}.
@@ -37,8 +37,7 @@ export const passwordChangedTemplate = ({ timestamp }: { timestamp: string }) =>
 				<mj-text padding-top="0">
 					2. Contacting the administrator of this instance if needed
 				</mj-text>
-			</mj-column>
-		</mj-section>
+		`)}
 		
 		${footer()}
 	</mj-body>

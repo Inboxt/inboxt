@@ -1,0 +1,118 @@
+.dropdown {
+	padding: 8px;
+	border: 1px solid var(--app-border);
+	border-radius: 12px;
+	background-color: var(--app-surface);
+	box-shadow: 0 10px 28px rgba(27, 31, 29, 0.14);
+	max-height: min(70vh, 560px);
+	overflow-y: auto;
+	scrollbar-width: thin;
+}
+
+.label {
+	padding: 6px 10px 4px;
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--app-subtle);
+}
+
+.item {
+	min-height: 34px;
+	padding: 0 10px;
+	border-radius: 8px;
+	font-size: 13px;
+	font-weight: 500;
+	color: var(--app-text);
+
+	&:hover,
+	&:focus,
+	&[data-hovered],
+	&[data-combobox-selected] {
+		background-color: var(--app-hover);
+		color: var(--app-text);
+	}
+}
+
+.itemLabel {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.buttonItem {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	width: 100%;
+}
+
+.divider {
+	margin: 6px 4px;
+	border-color: var(--app-border);
+}
+
+.muted {
+	color: var(--app-muted);
+}
+
+.sheetContent {
+	height: auto;
+	max-height: 80dvh;
+	border-radius: 16px 16px 0 0;
+	background-color: var(--app-surface);
+}
+
+.sheetHeader {
+	padding: 14px 16px 4px;
+	min-height: 0;
+	background-color: var(--app-surface);
+}
+
+.sheetTitle {
+	font-size: 17px;
+	font-weight: 700;
+}
+
+.sheetBody {
+	padding: 4px 8px calc(16px + env(safe-area-inset-bottom));
+}
+
+.sheetItem {
+	width: 100%;
+	min-height: 44px;
+	padding: 0 10px;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	border-radius: 10px;
+	font-size: 15px;
+	font-weight: 500;
+	color: var(--app-text);
+	cursor: pointer;
+
+	&:active {
+		background-color: var(--app-hover);
+	}
+}
+
+.sheetItemActive {
+	background-color: var(--mantine-color-primary-light);
+	color: var(--app-accent-text);
+}
+
+.sheetItemLabel {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.count {
+	font-variant-numeric: tabular-nums;
+	font-size: 11px;
+	color: var(--app-muted);
+}

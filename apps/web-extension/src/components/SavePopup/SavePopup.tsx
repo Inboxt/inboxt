@@ -15,6 +15,7 @@ import { useEffect, useState } from 'react';
 
 import { LabelsMultiSelect } from '@inboxt/ui';
 
+import { Dot } from '@/components/Screen';
 import { SaveJob } from '@/types';
 import { graphqlFetch } from '@/utils/graphql.ts';
 
@@ -202,8 +203,8 @@ export const SavePopup = ({ onOpenSettings, existingJobId, onJobStarted }: SaveP
 		if (isSaved) {
 			return (
 				<Group gap="xs">
-					<IconCheck size={14} color="green" />
-					<Text size="xs" c="green">
+					<IconCheck size={14} color="var(--mantine-color-primary-filled)" />
+					<Text size="xs" c="var(--app-accent-text)">
 						Saved
 					</Text>
 				</Group>
@@ -231,9 +232,14 @@ export const SavePopup = ({ onOpenSettings, existingJobId, onJobStarted }: SaveP
 
 	return (
 		<Box style={{ width: 420 }} p="md">
-			<Stack gap="md">
+			<Stack gap="sm">
 				<Group justify="space-between">
-					<Title order={4}>Save to Inboxt</Title>
+					<Group gap={8}>
+						<Dot />
+						<Title order={1} fz={17} fw={700}>
+							Save to Inboxt
+						</Title>
+					</Group>
 					<ActionIcon
 						variant="subtle"
 						color="gray"
@@ -246,26 +252,15 @@ export const SavePopup = ({ onOpenSettings, existingJobId, onJobStarted }: SaveP
 
 				<Card>
 					<Stack gap="sm">
-						{pageUrl && (
-							<TextInput
-								label="Page URL"
-								value={pageUrl}
-								readOnly
-								size="xs"
-								styles={{
-									input: { fontSize: 12 },
-									label: { fontSize: 12 },
-								}}
-							/>
-						)}
+						{pageUrl && <TextInput label="Page URL" value={pageUrl} readOnly />}
+
+						{renderStatusChip()}
 
 						{!hasError && (
 							<Text size="xs" c="dimmed">
 								{renderHelperText()}
 							</Text>
 						)}
-
-						{renderStatusChip()}
 
 						{hasError && (errorMessage || labelsError) && (
 							<Alert
@@ -284,7 +279,9 @@ export const SavePopup = ({ onOpenSettings, existingJobId, onJobStarted }: SaveP
 					<Stack gap="sm">
 						<Stack gap={2}>
 							<Group justify="space-between" align="flex-start" gap="sm">
-								<Title order={6}>Labels</Title>
+								<Text size="sm" fw={600}>
+									Labels
+								</Text>
 								<Text size="xs" c="dimmed">
 									Optional
 								</Text>
@@ -296,7 +293,7 @@ export const SavePopup = ({ onOpenSettings, existingJobId, onJobStarted }: SaveP
 						</Stack>
 
 						<LabelsMultiSelect
-							labels={labelsData?.labels}
+							labels={labelsData?.labels ?? []}
 							loading={labelsLoading}
 							value={job?.labelIds || []}
 							onChange={isSaved && job?.itemId ? handleLabelsChange : undefined}

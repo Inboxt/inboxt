@@ -1,8 +1,10 @@
 import { EMAIL_CHANGED_EMAIL } from '~common/constants/email.constants';
+import { escapeHtml } from '~common/utils/escapeHtml';
 
 import alert from './elements/alert';
 import appHeader from './elements/appHeader';
 import baseStyles from './elements/baseStyles';
+import card from './elements/card';
 import footer from './elements/footer';
 import header from './elements/header';
 
@@ -18,15 +20,14 @@ export const emailChangedTemplate = ({
 <mjml>
 	<mj-head>
 		<mj-title>${EMAIL_CHANGED_EMAIL.subject}</mj-title>
-		<mj-preview>${EMAIL_CHANGED_EMAIL.description({ oldEmail, newEmail })}</mj-preview>
+		<mj-preview>${escapeHtml(EMAIL_CHANGED_EMAIL.description({ oldEmail, newEmail }))}</mj-preview>
 		${baseStyles()}
 	</mj-head>
 	<mj-body>
 		${appHeader()}
 		
-		<mj-section>
-			<mj-column>
-				${header('📧 Email address changed')}
+		${card(`
+				${header('Email address changed')}
 				
 				<mj-text>
 				  The email address for your Inboxt account was successfully changed on ${timestamp}.
@@ -34,8 +35,8 @@ export const emailChangedTemplate = ({
 				
 				${alert({
 					content: [
-						`<strong>Previous email:</strong> ${oldEmail}`,
-						`<strong>New email:</strong> ${newEmail}`,
+						`<strong>Previous email:</strong> ${escapeHtml(oldEmail)}`,
+						`<strong>New email:</strong> ${escapeHtml(newEmail)}`,
 					],
 				})}
 				
@@ -46,8 +47,7 @@ export const emailChangedTemplate = ({
 				<mj-text>
 					<strong>Did not change your email address?</strong> If you didn't make this change, your account may have been compromised.
 				</mj-text>
-			</mj-column>
-		</mj-section>
+		`)}
 		
 		${footer()}
 	</mj-body>

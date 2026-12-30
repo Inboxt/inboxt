@@ -281,17 +281,18 @@ export class EntryManagerService {
 
 		const savedItemsResult = savedItemsQuery
 			? await this.savedItemService.getPaginated(userId, savedItemsQuery)
-			: { edges: [] };
+			: { edges: [], totalCount: 0 };
 
 		const highlightsResult = highlightsQuery
 			? await this.highlightService.getPaginated(userId, highlightsQuery)
-			: { edges: [] };
+			: { edges: [], totalCount: 0 };
 
 		const allContent: EntryEdge[] = [...savedItemsResult.edges, ...highlightsResult.edges];
 		const edges = allContent.slice(0, first);
 
 		return {
 			edges,
+			totalCount: savedItemsResult.totalCount + highlightsResult.totalCount,
 			pageInfo: {
 				hasNextPage: allContent.length > first,
 				endCursor: edges.length ? edges[edges.length - 1]?.cursor : null,

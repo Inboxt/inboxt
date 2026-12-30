@@ -6,13 +6,6 @@ export const MIN_NEWSLETTER_WORD_COUNT = 100;
 /** Default maximum word count for newsletters before they're considered too large. Can be overridden by NEWSLETTER_MAX_WORD_COUNT env variable. */
 export const MAX_NEWSLETTER_WORD_COUNT = 100000;
 /** Sort options for saved items. Backend uses a separate DTO structure with field and direction. */
-export const SORT_FIELDS = [
-	{ value: 'date', label: 'Date' },
-	{ value: 'title', label: 'Title' },
-	{ value: 'reading-progress', label: 'Progress' },
-	{ value: 'reading-time', label: 'Reading time' },
-] as const;
-
 export const SORT_OPTIONS = [
 	{ value: 'date_desc', label: 'Date (newest first)' },
 	{ value: 'date_asc', label: 'Date (oldest first)' },
@@ -44,9 +37,9 @@ export type ReaderThemeTokens = {
 
 export const READER_THEMES: Record<ReaderThemeName, ReaderThemeTokens> = {
 	light: {
-		background: '#ffffff',
-		text: '#000000',
-		border: 'var(--mantine-color-gray-4)',
+		background: '#F7F6F1',
+		text: '#1B1F1D',
+		border: '#E3E1D8',
 		link: '#3366cc',
 		visitedLink: '#795cb2',
 		highlight: '#FFF9B0',
@@ -79,7 +72,16 @@ export const READER_THEMES: Record<ReaderThemeName, ReaderThemeTokens> = {
 export const MIN_READER_FONT_SIZE = 12;
 export const MAX_READER_FONT_SIZE = 40;
 
-export const READER_FONT_FAMILIES = ['Sans-serif', 'Serif', 'Monospace'] as const;
+/** Stored in the browser. 'Sans-serif' and 'Serif' are the system fonts; keep those values. */
+export const READER_FONT_FAMILIES = [
+	'Inter',
+	'Sans-serif',
+	'Literata',
+	'Source Serif',
+	'Serif',
+	'Atkinson',
+	'Monospace',
+] as const;
 export const READER_FONT_WEIGHTS = ['Regular', 'Light', 'Bold'] as const;
 
 export const READER_CONTENT_WIDTHS = [20, 25, 30, 37, 45, 50, 55, 60] as const; // em
@@ -110,11 +112,11 @@ export type ReaderContentSettings = {
 };
 
 export const READER_DEFAULT_SETTINGS = {
-	textSize: 16,
-	font: 'Sans-serif' as const,
+	textSize: 17,
+	font: 'Inter' as const,
 	fontWeight: 'Regular' as const,
 	contentWidth: 45 as const,
-	lineHeight: 1.55 as const,
+	lineHeight: 1.6 as const,
 	letterSpacing: 0 as const,
 	wordSpacing: 0 as const,
 	alignment: 'Left' as const,

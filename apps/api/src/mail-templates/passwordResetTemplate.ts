@@ -2,6 +2,7 @@ import { EMAIL_RESET_PASSWORD } from '~common/constants/email.constants';
 
 import appHeader from './elements/appHeader';
 import baseStyles from './elements/baseStyles';
+import card from './elements/card';
 import codeBlock from './elements/codeBlock';
 import footer from './elements/footer';
 import header from './elements/header';
@@ -16,9 +17,8 @@ export const passwordResetTemplate = ({ code }: { code: string }) => `
 	<mj-body>
 		${appHeader()}
 		
-		<mj-section>
-			<mj-column>
-				${header('🔐 Reset your password')}
+		${card(`
+				${header('Reset your password')}
 				
 				<mj-text>
 					We received a request to reset your password. To create a new password, please use the verification code below:
@@ -29,8 +29,7 @@ export const passwordResetTemplate = ({ code }: { code: string }) => `
 				<mj-text>
 					This code will expire in 15 minutes. If you didn’t request a password reset, you can safely ignore this email.
 				</mj-text>
-			</mj-column>
-		</mj-section>
+		`)}
 		
 		${footer()}
 	</mj-body>

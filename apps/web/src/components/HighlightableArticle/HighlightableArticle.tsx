@@ -38,6 +38,7 @@ export const HighlightableArticle = ({ content, data }: ArticleWithHighlightsPro
 		hasValidSelection,
 		highlightSelection,
 		rangeRect,
+		currentRange,
 		hoveredHighlight,
 		hoveredRect,
 		unhighlight,
@@ -259,7 +260,7 @@ export const HighlightableArticle = ({ content, data }: ArticleWithHighlightsPro
 
 			<HighlightPopover
 				visible={!!selectedText && !!rangeRect && hasValidSelection && isAboveMdScreen}
-				rect={rangeRect}
+				anchor={currentRange}
 				buttonLabel="Highlight"
 				buttonIcon={<IconHighlight size={21} />}
 				onButtonClick={highlightSelection}
@@ -267,7 +268,7 @@ export const HighlightableArticle = ({ content, data }: ArticleWithHighlightsPro
 
 			<HighlightPopover
 				visible={!selectedText && !!hoveredHighlight && !!hoveredRect && isAboveMdScreen}
-				rect={hoveredRect}
+				anchor={hoveredHighlight}
 				buttonLabel="Unhighlight"
 				onButtonClick={() => unhighlight(hoveredHighlight)}
 			/>

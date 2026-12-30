@@ -1,53 +1,57 @@
-import {
-	ActionIcon,
-	Box,
-	Burger,
-	Button,
-	Flex,
-	Group,
-	Stack,
-	Text,
-	Tooltip,
-	Select,
-	rem,
-} from '@mantine/core';
+import { useQuery } from '@apollo/client/react';
+import { ActionIcon, Box, Flex, Group, Stack, Text, Tooltip, UnstyledButton } from '@mantine/core';
 import { useLocalStorage } from '@mantine/hooks';
-import {
-	IconArrowLeft,
-	IconList,
-	IconPhoto,
-	IconSortAscending,
-	IconSortDescending,
-} from '@tabler/icons-react';
+import { IconList, IconPhoto, IconPlus, IconSearch, IconX } from '@tabler/icons-react';
 import { useSearch, useRouter } from '@tanstack/react-router';
-
-import { SORT_FIELDS } from '@inboxt/common';
+import { useState } from 'react';
 
 import { AppName } from '~components/AppName';
 import { AppSearch } from '~components/AppSearch';
 import { useContentSelection } from '~context/content-selection';
 import { useScreenQuery } from '~hooks/useScreenQuery';
+import { ENTRIES } from '~lib/graphql';
 import { modals } from '~modals/modals';
 import { RouteSearchParams, Route } from '~routes/_auth._main';
 
 import { ItemsOptions } from '../ItemsOptions';
 import { ReaderCheckbox } from '../ReaderCheckbox';
+import { SortMenu } from '../SortMenu';
 import { UserMenu } from '../UserMenu';
 
 import classes from './Header.module.css';
 
-type HeaderProps = {
-	opened: boolean;
-	toggle: () => void;
+const SECTION_TITLES: Record<string, string> = {
+	'in:inbox type:article is:unread': 'Inbox',
+	'in:inbox type:newsletter is:unread': 'Newsletters',
+	'in:inbox is:read': 'Read',
+	'type:highlight': 'Highlights',
+	'in:archive': 'Archive',
+	'in:trash': 'Trash',
 };
 
-export const Header = ({ opened, toggle }: HeaderProps) => {
-	const isBelowLgScreen = useScreenQuery('lg', 'below');
+export const Header = () => {
+	const isBelowMdScreen = useScreenQuery('md', 'below');
 	const { toggleSelectAll, isAllSelected, isPartiallySelected, selectedItems, deselectAll } =
 		useContentSelection();
 
 	const router = useRouter();
 	const searchParams = useSearch({ from: Route.id });
+
+	const { data: countData } = useQuery(ENTRIES, {
+		variables: { query: { q: searchParams.q, first: 0 } },
+		fetchPolicy: 'cache-and-network',
+	});
+	const totalCount = countData?.entries.totalCount;
+
+	const sectionTitle = SECTION_TITLES[searchParams.q ?? ''];
+	const countLabel = [
+		isBelowMdScreen ? sectionTitle : undefined,
+		typeof totalCount === 'number' ? `${totalCount} item${totalCount === 1 ? '' : 's'}` : null,
+	]
+		.filter(Boolean)
+		.join(' · ');
+	const [searchOpened, setSearchOpened] = useState(false);
+	const showSearch = !isBelowMdScreen || searchOpened || !sectionTitle;
 
 	const [display, setDisplay] = useLocalStorage({
 		key: 'display',
@@ -62,13 +66,7 @@ export const Header = ({ opened, toggle }: HeaderProps) => {
 		serialize: (value) => value || '',
 	});
 
-	const [currentField, currentDir] = (sort?.split('_') ?? ['date', 'desc']) as [
-		string,
-		'asc' | 'desc',
-	];
-
-	const handleSortChange = (field: string, direction: 'asc' | 'desc') => {
-		const val = `${field}_${direction}` as typeof searchParams.sort;
+	const handleSortChange = (val: NonNullable<RouteSearchParams['sort']>) => {
 		setSort(val);
 		void router.navigate({
 			to: '/',
@@ -80,97 +78,107 @@ export const Header = ({ opened, toggle }: HeaderProps) => {
 		});
 	};
 
-	if (selectedItems.length > 0 && isBelowLgScreen) {
+	if (selectedItems.length > 0 && isBelowMdScreen) {
 		return (
-			<Stack gap="xs" px="md" pb="md" pt="md" className={classes.mobileSelectionWrapper}>
-				<Group gap={0} justify="space-between">
-					<Flex gap="xxxs">
+			<>
+				<Stack className={classes.headerContainer}>
+					<Group gap={8} wrap="nowrap" mih={36}>
+						<Box className={classes.mobileTitle}>{selectedItems.length} selected</Box>
+
 						<ActionIcon
-							size="lg"
+							ml="auto"
+							size={36}
 							variant="subtle"
-							radius="xl"
 							color="text"
-							ml="-6"
 							onClick={deselectAll}
+							aria-label="Clear selection"
 						>
-							<IconArrowLeft />
+							<IconX size={20} />
 						</ActionIcon>
-						<Text fw={600} size="xl">
-							{selectedItems.length}
-						</Text>
-					</Flex>
+					</Group>
 
-					<Box ml={-9}>
-						<AppName />
-					</Box>
-
-					<UserMenu />
-				</Group>
-
-				<AppSearch variant="default" />
-
-				<Box display="flex">
-					<Group w="100%" justify="space-between" mih={40} wrap="nowrap">
+					<Group gap={12} mih={36}>
 						<ReaderCheckbox
 							label="Select all"
+							styles={{ label: { paddingInlineStart: 8 } }}
 							onChange={toggleSelectAll}
 							checked={isAllSelected}
 							indeterminate={isPartiallySelected}
 							size="header"
 						/>
-
-						<Group gap={0} ml="auto" wrap="nowrap">
-							<ItemsOptions
-								mode={
-									selectedItems.length > 0 &&
-									selectedItems.every((item) => item.__typename === 'Highlight')
-										? 'highlights'
-										: selectedItems.length > 1
-											? 'bulk'
-											: 'single'
-								}
-								items={selectedItems}
-							/>
-						</Group>
 					</Group>
+				</Stack>
+
+				<Box className={classes.selectionPill}>
+					<ItemsOptions
+						mode={
+							selectedItems.every((item) => item.__typename === 'Highlight')
+								? 'highlights'
+								: selectedItems.length > 1
+									? 'bulk'
+									: 'single'
+						}
+						items={selectedItems}
+					/>
 				</Box>
-			</Stack>
+			</>
 		);
 	}
 
 	return (
-		<Stack px="md" pb="md" gap="xs" className={classes.headerContainer}>
-			{isBelowLgScreen && (
-				<Group gap={0} justify="space-between">
-					<Burger opened={opened} onClick={toggle} />
+		<Stack className={classes.headerContainer}>
+			{isBelowMdScreen && (
+				<Group gap={8} wrap="nowrap">
 					<AppName />
+
+					<ActionIcon
+						ml="auto"
+						size={36}
+						variant="subtle"
+						color="text"
+						aria-label="Search"
+						aria-expanded={showSearch}
+						onClick={() => setSearchOpened((opened) => !opened)}
+					>
+						<IconSearch size={18} />
+					</ActionIcon>
+
+					<ActionIcon
+						size={36}
+						radius={10}
+						mr={4}
+						aria-label="Add link"
+						onClick={modals.openAddContentModal}
+					>
+						<IconPlus size={18} />
+					</ActionIcon>
+
 					<UserMenu />
 				</Group>
 			)}
 
-			<Flex gap="xs" align="center">
-				<AppSearch variant="filled" />
-				{!isBelowLgScreen && <UserMenu />}
-			</Flex>
+			{showSearch && (
+				<Flex gap="xs" align="center">
+					<AppSearch />
+				</Flex>
+			)}
 
-			<Group gap="sm" align="center" mih={40} wrap="wrap">
+			<Group gap={isBelowMdScreen ? 8 : 12} align="center" mih={36} wrap="nowrap">
+				<ReaderCheckbox
+					onChange={toggleSelectAll}
+					checked={isAllSelected}
+					indeterminate={isPartiallySelected}
+					size="header"
+					aria-label="Select all"
+				/>
+
 				{selectedItems.length > 0 ? (
 					<>
-						<ReaderCheckbox
-							onChange={toggleSelectAll}
-							checked={isAllSelected}
-							indeterminate={isPartiallySelected}
-							visibleFrom="lg"
-							size="header"
-							label={`Selected (${selectedItems.length || 0})`}
-						/>
+						<Text className={classes.count}>{selectedItems.length} selected</Text>
 
-						<Text fw={600} size="xl"></Text>
-
-						<Group gap="md" ml="auto">
+						<Group gap={6} ml="auto">
 							<ItemsOptions
 								mode={
-									selectedItems.length > 0 &&
 									selectedItems.every((item) => item.__typename === 'Highlight')
 										? 'highlights'
 										: selectedItems.length > 1
@@ -183,79 +191,27 @@ export const Header = ({ opened, toggle }: HeaderProps) => {
 					</>
 				) : (
 					<>
-						<ReaderCheckbox
-							onChange={toggleSelectAll}
-							checked={isAllSelected}
-							indeterminate={isPartiallySelected}
-							size="header"
-						/>
+						{Boolean(countLabel) && (
+							<Text className={classes.count} truncate miw={0}>
+								{countLabel}
+							</Text>
+						)}
+
+						<SortMenu value={sort ?? 'date_desc'} onChange={handleSortChange} />
 
 						<Tooltip label={display === 'list' ? 'Show images' : 'Show list'}>
-							<ActionIcon
-								variant="default"
-								size="md"
+							<UnstyledButton
+								className={classes.displayButton}
+								aria-label={display === 'list' ? 'Show images' : 'Show list'}
 								onClick={() => setDisplay(display === 'list' ? 'gallery' : 'list')}
 							>
 								{display === 'list' ? (
-									<IconPhoto style={{ width: rem(20), height: rem(20) }} />
+									<IconPhoto size={16} />
 								) : (
-									<IconList style={{ width: rem(20), height: rem(20) }} />
+									<IconList size={16} />
 								)}
-							</ActionIcon>
+							</UnstyledButton>
 						</Tooltip>
-
-						<Group gap={4} className={classes.sortInput}>
-							<Select
-								size="xs"
-								value={currentField}
-								aria-label="Sort field"
-								onChange={(val) => {
-									if (!val) {
-										return;
-									}
-									handleSortChange(val, currentDir);
-								}}
-								data={SORT_FIELDS}
-								style={{ flex: 1 }}
-							/>
-							<Tooltip
-								label={currentDir === 'asc' ? 'Sort ascending' : 'Sort descending'}
-							>
-								<ActionIcon
-									variant="default"
-									size="md"
-									onClick={() =>
-										handleSortChange(
-											currentField,
-											currentDir === 'asc' ? 'desc' : 'asc',
-										)
-									}
-								>
-									{currentDir === 'asc' ? (
-										<IconSortAscending
-											style={{ width: rem(18), height: rem(18) }}
-										/>
-									) : (
-										<IconSortDescending
-											style={{ width: rem(18), height: rem(18) }}
-										/>
-									)}
-								</ActionIcon>
-							</Tooltip>
-						</Group>
-
-						<Flex
-							ml="auto"
-							wrap="wrap"
-							align="center"
-							className={classes.newLinkButtonWrapper}
-						>
-							{!selectedItems.length && (
-								<Button size="xs" onClick={modals.openAddContentModal} fullWidth>
-									Add Link
-								</Button>
-							)}
-						</Flex>
 					</>
 				)}
 			</Group>

@@ -17,10 +17,11 @@ import {
 } from '@dnd-kit/sortable';
 import { Button, ScrollArea, Skeleton, Stack, Text } from '@mantine/core';
 import { ContextModalProps } from '@mantine/modals';
+import { IconPlus } from '@tabler/icons-react';
 import { useEffect, useState } from 'react';
 
-import { ButtonContainer } from '~components/ButtonContainer';
 import { EditableLabelItem } from '~components/EditableLabelItem';
+import { SettingsGroup } from '~components/SettingsGroup';
 import { LABELS, REORDER_LABELS } from '~lib/graphql';
 import { modals } from '~modals/modals';
 
@@ -96,10 +97,11 @@ export const LabelsModal = ({ id, context }: ContextModalProps) => {
 				mih={0}
 				mah={{ base: '100%', sm: '50vh' }}
 				type="auto"
+				offsetScrollbars="present"
 				scrollbars="y"
 			>
 				{loading && !data ? (
-					<Stack gap="xs" pr="sm">
+					<Stack gap="xs">
 						<Skeleton height={50} />
 						<Skeleton height={50} />
 						<Skeleton height={50} />
@@ -112,7 +114,7 @@ export const LabelsModal = ({ id, context }: ContextModalProps) => {
 						modifiers={[restrictToVerticalAxis]}
 					>
 						<SortableContext items={labels} strategy={verticalListSortingStrategy}>
-							<Stack gap="sm" pr="sm">
+							<SettingsGroup>
 								{labels.map((label) => (
 									<EditableLabelItem
 										key={label.id}
@@ -123,7 +125,7 @@ export const LabelsModal = ({ id, context }: ContextModalProps) => {
 										}
 									/>
 								))}
-							</Stack>
+							</SettingsGroup>
 						</SortableContext>
 					</DndContext>
 				) : (
@@ -133,13 +135,14 @@ export const LabelsModal = ({ id, context }: ContextModalProps) => {
 				)}
 			</ScrollArea.Autosize>
 
-			<ButtonContainer>
-				<Button onClick={() => context.closeModal(id)} variant="default">
-					Close
-				</Button>
-
-				<Button onClick={modals.openCreateLabelModal}>Create Label</Button>
-			</ButtonContainer>
+			<Button
+				variant="default"
+				leftSection={<IconPlus size={16} />}
+				onClick={modals.openCreateLabelModal}
+				style={{ flexShrink: 0 }}
+			>
+				New label
+			</Button>
 		</Stack>
 	);
 };

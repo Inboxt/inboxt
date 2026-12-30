@@ -1,37 +1,31 @@
 import { useQuery } from '@apollo/client/react';
-import {
-	Box,
-	Burger,
-	Collapse,
-	Divider,
-	Drawer,
-	Group,
-	Stack,
-	Text,
-	UnstyledButton,
-} from '@mantine/core';
+import { Box, Button, Menu, UnstyledButton } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import {
 	IconArchive,
 	IconCircleCheck,
 	IconChevronDown,
-	IconChevronUp,
 	IconHighlight,
 	IconHome,
-	IconLabelImportantFilled,
 	IconMail,
-	IconSearch,
 	IconTrash,
-	IconX,
 } from '@tabler/icons-react';
+import { useRouter, useSearch } from '@tanstack/react-router';
 import { clsx } from 'clsx';
+import { cloneElement } from 'react';
 
+import { AppName } from '~components/AppName';
+import { useContentSelection } from '~context/content-selection';
 import { useScreenQuery } from '~hooks/useScreenQuery';
-import { LABELS, SAVED_QUERIES } from '~lib/graphql';
-import { formatLabelForQuery } from '~utils/formatLabelForQuery.ts';
+import { LABELS, NAV_COUNTS, SAVED_QUERIES } from '~lib/graphql';
+import { modals } from '~modals/modals';
+import { Route } from '~routes/_auth._main';
 
-import { FooterLinks } from '../FooterLinks';
-import { NavbarLink } from '../NavbarLink';
+import { FiltersMenu } from '../FiltersMenu';
+import { menuClasses, menuClassNames } from '../menuStyles';
+import { MobileBottomNav } from '../MobileBottomNav';
+import { MoreSheet } from '../MoreSheet';
+import { UserMenu } from '../UserMenu';
 
 import classes from './Navbar.module.css';
 
@@ -74,14 +68,17 @@ const NAV_LINKS = [
 	},
 ];
 
-type NavbarProps = {
-	opened: boolean;
-	toggle: () => void;
-};
+const PRIMARY_IDS = ['inbox', 'newsletters'];
+const PRIMARY_LINKS = NAV_LINKS.filter((link) => PRIMARY_IDS.includes(link.id));
+const MORE_LINKS = NAV_LINKS.filter((link) => !PRIMARY_IDS.includes(link.id));
 
-export const Navbar = ({ opened, toggle }: NavbarProps) => {
-	const [savedQueriesOpened, { toggle: toggleSavedQueries }] = useDisclosure(true);
-	const [labelsOpened, { toggle: toggleLabels }] = useDisclosure(true);
+// The phone bottom bar already has Inbox, Newsletters and Highlights.
+const SHEET_LINKS = NAV_LINKS.filter((link) => ['read', 'archive', 'trash'].includes(link.id));
+
+export const Navbar = () => {
+	// Only the phone sheet uses this.
+	const [opened, { open, close }] = useDisclosure(false);
+	const { selectedItems } = useContentSelection();
 
 	const { data: labelsData } = useQuery(LABELS, {
 		fetchPolicy: 'cache-and-network',
@@ -93,156 +90,129 @@ export const Navbar = ({ opened, toggle }: NavbarProps) => {
 		notifyOnNetworkStatusChange: true,
 	});
 
-	const isAboveLgScreen = useScreenQuery('lg', 'above');
+	const isAboveMdScreen = useScreenQuery('md', 'above');
+	const searchParams = useSearch({ from: Route.id });
+	const router = useRouter();
 
-	const navLinks = (
-		<Stack mt={isAboveLgScreen ? 'md' : 0} gap={0} h="100%" pb={isAboveLgScreen ? 'xxl' : 0}>
-			{NAV_LINKS.map((link) => (
-				<NavbarLink
-					key={link.id}
-					label={link.label}
-					icon={link.icon}
-					opened={opened}
-					toggleDrawer={toggle}
-					query={link.query}
-				/>
-			))}
+	const { data: navCountsData } = useQuery(NAV_COUNTS, {
+		variables: {
+			inboxQuery: { q: 'in:inbox type:article is:unread', first: 0 },
+			newslettersQuery: { q: 'in:inbox type:newsletter is:unread', first: 0 },
+			highlightsQuery: { q: 'type:highlight', first: 0 },
+		},
+		fetchPolicy: 'cache-and-network',
+	});
 
-			<Box className={classes.navbarLabelsList}>
-				{queriesData?.savedQueries?.length ? (
-					<>
-						<UnstyledButton
-							onClick={toggleSavedQueries}
-							w="100%"
-							display={opened ? 'block' : 'none'}
-						>
-							<Divider
-								m="sm"
-								label={
-									<Group gap={4}>
-										<Text size="xs" fw={500} c="dimmed">
-											Saved Queries
-										</Text>
-										{savedQueriesOpened ? (
-											<IconChevronUp size={12} />
-										) : (
-											<IconChevronDown size={12} />
-										)}
-									</Group>
-								}
-								my={1}
-							/>
-						</UnstyledButton>
+	const navCountById: Record<string, number | undefined> = {
+		inbox: navCountsData?.inbox.totalCount,
+		newsletters: navCountsData?.newsletters.totalCount,
+		highlights: navCountsData?.highlights.totalCount,
+	};
 
-						{!opened && <Divider m="sm" my="xxs" />}
+	const activeMoreLink = MORE_LINKS.find((link) => link.query === searchParams.q);
 
-						<Collapse expanded={savedQueriesOpened || !opened}>
-							{queriesData.savedQueries.map((query) => (
-								<NavbarLink
-									key={query.id}
-									label={query.name}
-									icon={<IconSearch size={21} />}
-									opened={opened}
-									query={query.query}
-									toggleDrawer={toggle}
-								/>
-							))}
-						</Collapse>
-					</>
-				) : null}
-
-				{labelsData?.labels?.length ? (
-					<>
-						<UnstyledButton
-							onClick={toggleLabels}
-							w="100%"
-							display={opened ? 'block' : 'none'}
-						>
-							<Divider
-								m="sm"
-								label={
-									<Group gap={4}>
-										<Text size="xs" fw={500} c="dimmed">
-											Labels
-										</Text>
-										{labelsOpened ? (
-											<IconChevronUp size={12} />
-										) : (
-											<IconChevronDown size={12} />
-										)}
-									</Group>
-								}
-								my={1}
-							/>
-						</UnstyledButton>
-
-						{!opened && <Divider m="sm" my="xxs" />}
-
-						<Collapse expanded={labelsOpened || !opened}>
-							{labelsData.labels.map((label) => (
-								<NavbarLink
-									key={label.id}
-									label={label.name}
-									icon={<IconLabelImportantFilled size={21} />}
-									opened={opened}
-									query={`in:inbox ${formatLabelForQuery(label.name)}`}
-									color={label.color}
-									toggleDrawer={toggle}
-								/>
-							))}
-						</Collapse>
-					</>
-				) : null}
-			</Box>
-		</Stack>
-	);
-
-	if (isAboveLgScreen) {
+	if (isAboveMdScreen) {
 		return (
-			<>
-				<Box
-					className={clsx(
-						classes.navbar,
-						opened ? classes.openedNavbar : classes.closedNavbar,
-					)}
-					pt="md"
-				>
-					<Group
-						justify="flex-end"
-						px="md"
-						pr={opened ? 'md' : 'lg'}
-						visibleFrom="lg"
-						mt={2}
-					>
-						<Burger opened={opened} onClick={toggle} />
-					</Group>
-
-					{navLinks}
+			<Box component="header" className={classes.topbar}>
+				<Box mr={14}>
+					<AppName />
 				</Box>
-			</>
+
+				{PRIMARY_LINKS.map((link) => (
+					<UnstyledButton
+						key={link.id}
+						onClick={() => void router.navigate({ to: '/', search: { q: link.query } })}
+						className={clsx(
+							classes.topNavLink,
+							searchParams.q === link.query && classes.topNavLinkActive,
+						)}
+					>
+						<span className={classes.navInner}>
+							<span className={classes.navText} data-label={link.label}>
+								{link.label}
+							</span>
+							{Boolean(navCountById[link.id]) && (
+								<span className={classes.topNavLinkCount}>
+									{navCountById[link.id]}
+								</span>
+							)}
+						</span>
+					</UnstyledButton>
+				))}
+
+				<Menu width={200} position="bottom-start" offset={6} classNames={menuClassNames}>
+					<Menu.Target>
+						<UnstyledButton
+							className={clsx(
+								classes.topNavLink,
+								activeMoreLink && classes.topNavLinkActive,
+							)}
+						>
+							<span className={classes.navInner}>
+								<span
+									className={classes.navText}
+									data-label={activeMoreLink?.label ?? 'More'}
+								>
+									{activeMoreLink?.label ?? 'More'}
+								</span>
+							</span>
+							<IconChevronDown size={13} />
+						</UnstyledButton>
+					</Menu.Target>
+
+					<Menu.Dropdown>
+						{MORE_LINKS.map((link) => (
+							<Menu.Item
+								key={link.id}
+								onClick={() =>
+									void router.navigate({ to: '/', search: { q: link.query } })
+								}
+								leftSection={cloneElement(link.icon, {
+									size: 14,
+									stroke: 1.75,
+									color: 'var(--app-muted)',
+								})}
+								rightSection={
+									navCountById[link.id] ? (
+										<span className={menuClasses.count}>
+											{navCountById[link.id]}
+										</span>
+									) : null
+								}
+							>
+								{link.label}
+							</Menu.Item>
+						))}
+					</Menu.Dropdown>
+				</Menu>
+
+				<Box style={{ flex: 1 }} />
+
+				<FiltersMenu labels={labelsData?.labels} queries={queriesData?.savedQueries} />
+
+				<Button className={classes.addButton} onClick={modals.openAddContentModal}>
+					+ Add link
+				</Button>
+
+				<UserMenu />
+			</Box>
 		);
 	}
 
 	return (
-		<Drawer
-			opened={opened}
-			onClose={toggle}
-			title="Feeds"
-			closeButtonProps={{
-				icon: <IconX size={34} color="var(--mantine-color-text)" />,
-			}}
-			overlayProps={{ opacity: 0.6 }}
-			classNames={{
-				title: classes.mobileDrawerTitle,
-				content: classes.mobileDrawerContent,
-				body: classes.mobileDrawerBody,
-			}}
-		>
-			<Box className={classes.mobileNavMain}>{navLinks}</Box>
+		<>
+			<MoreSheet
+				opened={opened}
+				onClose={close}
+				links={SHEET_LINKS.map((link) => ({
+					...link,
+					icon: cloneElement(link.icon, { size: 18, stroke: 1.75 }),
+				}))}
+				labels={labelsData?.labels}
+				queries={queriesData?.savedQueries}
+			/>
 
-			<Box bg="body">
-				<FooterLinks position="center" />
-			</Box>
-		</Drawer>
+			{selectedItems.length === 0 && <MobileBottomNav onMore={open} />}
+		</>
 	);
 };

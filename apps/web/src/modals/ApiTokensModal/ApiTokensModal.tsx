@@ -1,28 +1,17 @@
 import { useMutation, useQuery } from '@apollo/client/react';
-import {
-	Alert,
-	Button,
-	Skeleton,
-	Stack,
-	Text,
-	Group,
-	ActionIcon,
-	Card,
-	ScrollArea,
-	Breadcrumbs,
-} from '@mantine/core';
+import { Button, Skeleton, Stack, Text, ActionIcon, ScrollArea } from '@mantine/core';
 import { ContextModalProps } from '@mantine/modals';
-import { IconTrash } from '@tabler/icons-react';
+import { IconPlus, IconTrash } from '@tabler/icons-react';
 import dayjs from 'dayjs';
 import { useEffect } from 'react';
 
-import { ButtonContainer } from '~components/ButtonContainer';
 import { ConfirmWithAlert } from '~components/ConfirmWithAlert';
+import { SettingsGroup, SettingsRow } from '~components/SettingsGroup';
 import { toastSuccess } from '~components/Toast';
 import { API_TOKENS, DELETE_API_TOKEN } from '~lib/graphql';
 import { modals } from '~modals/modals';
 
-export const ApiTokensModal = ({ id, context }: ContextModalProps) => {
+export const ApiTokensModal = ({ id }: ContextModalProps) => {
 	const { data, loading, refetch } = useQuery(API_TOKENS, {
 		fetchPolicy: 'cache-and-network',
 	});
@@ -33,7 +22,7 @@ export const ApiTokensModal = ({ id, context }: ContextModalProps) => {
 
 	useEffect(() => {
 		modals.update(id, {
-			title: `API Tokens (${tokens.length})`,
+			title: `API tokens (${tokens.length})`,
 		});
 	}, [tokens.length, id]);
 
@@ -48,7 +37,7 @@ export const ApiTokensModal = ({ id, context }: ContextModalProps) => {
 	const openDeleteConfirmModal = (tokenId: string) => {
 		modals.openConfirmModal({
 			centered: true,
-			title: 'Delete this api token?',
+			title: 'Delete this API token?',
 			size: 640,
 			children: (
 				<ConfirmWithAlert
@@ -59,7 +48,7 @@ export const ApiTokensModal = ({ id, context }: ContextModalProps) => {
 				/>
 			),
 			labels: {
-				confirm: 'Delete API Token',
+				confirm: 'Delete API token',
 				cancel: 'Cancel',
 			},
 			confirmProps: { color: 'red' },
@@ -85,104 +74,80 @@ export const ApiTokensModal = ({ id, context }: ContextModalProps) => {
 
 	return (
 		<Stack gap="xl" flex={1} h="100%" mih={0} style={{ overflow: 'hidden' }}>
-			<Alert color="gray" style={{ flexShrink: 0 }}>
-				API tokens allow you to develop plugins, extensions, and connect your account to
-				other services. Treat these tokens like your password - anyone with a token can
-				access your account.
-				<Text c="dimmed" size="xs" mt="xs">
-					Tokens can have an optional expiry date (they stop working automatically at the
-					end of that day), and you can delete them at any time.
-				</Text>
-			</Alert>
+			<Text size="sm" c="dimmed" style={{ flexShrink: 0 }}>
+				Tokens connect plugins, extensions and scripts to your account. Treat them like your
+				password: anyone with a token can access your account.
+			</Text>
 
-			<Skeleton visible={loading} flex={1} mih={0}>
+			{loading && !data ? (
+				<Skeleton height={60} />
+			) : tokens.length === 0 ? (
+				<Text size="sm" c="dimmed">
+					You haven't created any API tokens yet.
+				</Text>
+			) : (
 				<ScrollArea.Autosize
 					flex={1}
 					mih={0}
 					mah={{ base: '100%', sm: '50vh' }}
 					type="auto"
+					offsetScrollbars="present"
 					scrollbars="y"
 				>
-					{tokens.length === 0 && (
-						<Text size="sm" c="dimmed">
-							You haven't created any API tokens yet.
-						</Text>
-					)}
+					<SettingsGroup>
+						{tokens.map((token) => {
+							const createdAt = dayjs(token.createdAt);
+							const lastUsedAt = token.lastUsedAt ? dayjs(token.lastUsedAt) : null;
 
-					{tokens.length > 0 && (
-						<Stack gap="sm" pr="sm">
-							{tokens.map((token) => {
-								const createdAt = dayjs(token.createdAt);
-								const lastUsedAt = token.lastUsedAt
-									? dayjs(token.lastUsedAt)
-									: null;
+							const expiresAt = token.expiresAt ? dayjs(token.expiresAt) : null;
+							const isExpired = expiresAt ? expiresAt.isBefore(dayjs()) : false;
 
-								const expiresAt = token.expiresAt ? dayjs(token.expiresAt) : null;
-								const isExpired = expiresAt ? expiresAt.isBefore(dayjs()) : false;
-
-								return (
-									<Card key={token.id}>
-										<Group justify="space-between" align="flex-start">
-											<Stack gap="xxs" flex={1}>
+							return (
+								<SettingsRow
+									key={token.id}
+									title={token.name}
+									description={
+										<>
+											Created {createdAt.format('MMM D, YYYY')}
+											{lastUsedAt &&
+												` · Last used ${lastUsedAt.format('MMM D, YYYY')}`}
+											{expiresAt && (
 												<Text
-													fw={500}
-													lineClamp={1}
-													style={{ wordBreak: 'break-all' }}
+													span
+													inherit
+													c={isExpired ? 'red' : undefined}
 												>
-													{token.name}
+													{` · ${isExpired ? 'Expired' : 'Expires'} ${expiresAt.format('MMM D, YYYY')}`}
 												</Text>
-
-												<Breadcrumbs separator="•">
-													<Text c="dimmed" size="xs">
-														Created{' '}
-														{createdAt.format('YYYY-MM-DD HH:mm')}
-													</Text>
-
-													{lastUsedAt && (
-														<Text c="dimmed" size="xs">
-															Last used{' '}
-															{lastUsedAt.format('YYYY-MM-DD HH:mm')}
-														</Text>
-													)}
-
-													{expiresAt && (
-														<Text
-															c={isExpired ? 'red' : 'dimmed'}
-															size="xs"
-														>
-															{isExpired
-																? `Expired on ${expiresAt.format('YYYY-MM-DD')}`
-																: `Expires on ${expiresAt.format('YYYY-MM-DD')}`}
-														</Text>
-													)}
-												</Breadcrumbs>
-											</Stack>
-
-											<ActionIcon
-												variant="light"
-												color="red"
-												onClick={() => openDeleteConfirmModal(token.id)}
-												aria-label="Delete token"
-												loading={deleting}
-											>
-												<IconTrash size={16} />
-											</ActionIcon>
-										</Group>
-									</Card>
-								);
-							})}
-						</Stack>
-					)}
+											)}
+										</>
+									}
+									action={
+										<ActionIcon
+											variant="subtle"
+											color="red"
+											onClick={() => openDeleteConfirmModal(token.id)}
+											aria-label="Delete token"
+											loading={deleting}
+										>
+											<IconTrash size={16} />
+										</ActionIcon>
+									}
+								/>
+							);
+						})}
+					</SettingsGroup>
 				</ScrollArea.Autosize>
-			</Skeleton>
+			)}
 
-			<ButtonContainer>
-				<Button variant="default" onClick={() => context.closeModal(id)}>
-					Close
-				</Button>
-
-				<Button onClick={openCreateModal}>Create API Token</Button>
-			</ButtonContainer>
+			<Button
+				variant="default"
+				leftSection={<IconPlus size={16} />}
+				onClick={openCreateModal}
+				style={{ flexShrink: 0 }}
+			>
+				New API token
+			</Button>
 		</Stack>
 	);
 };

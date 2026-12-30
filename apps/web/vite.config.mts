@@ -34,8 +34,8 @@ export default defineConfig(({ mode }) => {
 					description: 'Your inbox for the internet',
 					start_url: '/',
 					scope: '/',
-					theme_color: '#55a57e',
-					background_color: '#55a57e',
+					theme_color: '#f7f6f1',
+					background_color: '#f7f6f1',
 					display: 'standalone',
 					icons: [
 						{
@@ -78,7 +78,20 @@ export default defineConfig(({ mode }) => {
 					enabled: mode === 'development',
 				},
 				workbox: {
+					// The Latin subsets of the app font, so it also works offline.
+					globPatterns: [
+						'**/*.{js,wasm,css,html}',
+						'**/inter-latin*-wght-normal-*.woff2',
+					],
 					navigateFallbackDenylist: [/^\/api/],
+					// Keep reader fonts for offline reading once they've been used.
+					runtimeCaching: [
+						{
+							urlPattern: /\.woff2$/,
+							handler: 'CacheFirst',
+							options: { cacheName: 'fonts', expiration: { maxEntries: 40 } },
+						},
+					],
 				},
 			}),
 		],

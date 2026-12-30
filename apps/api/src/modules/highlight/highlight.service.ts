@@ -148,7 +148,10 @@ export class HighlightService {
 			prismaQuery.skip = 1;
 		}
 
-		const items = await this.prisma.highlight.findMany(prismaQuery);
+		const [items, totalCount] = await Promise.all([
+			this.prisma.highlight.findMany(prismaQuery),
+			this.prisma.highlight.count({ where: prismaWhere }),
+		]);
 		const edges = items.map((node) => ({
 			node,
 			cursor: node.id,
@@ -156,6 +159,7 @@ export class HighlightService {
 
 		return {
 			edges,
+			totalCount,
 		};
 	}
 

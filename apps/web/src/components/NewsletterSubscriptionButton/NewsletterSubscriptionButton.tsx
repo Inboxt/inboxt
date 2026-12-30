@@ -53,13 +53,13 @@ export const NewsletterSubscriptionButton = ({ subscription }: NewsletterSubscri
 			<Button
 				size="compact-md"
 				fz="xs"
-				variant={isBelowXsScreen ? 'light' : 'white'}
+				variant={isBelowXsScreen ? 'light' : 'subtle'}
 				onClick={() => handleButtonAction(NewsletterSubscriptionStatus.Active)}
 				loading={loading}
 				w={isBelowXsScreen ? undefined : 128}
 				fullWidth={isBelowXsScreen}
 			>
-				Keep Subscription
+				Keep subscription
 			</Button>
 		);
 	}
@@ -68,7 +68,7 @@ export const NewsletterSubscriptionButton = ({ subscription }: NewsletterSubscri
 		<Button
 			size="compact-md"
 			fz="xs"
-			variant={isBelowXsScreen ? 'light' : 'white'}
+			variant={isBelowXsScreen ? 'light' : 'subtle'}
 			color="red"
 			w={isBelowXsScreen ? undefined : 128}
 			fullWidth={isBelowXsScreen}

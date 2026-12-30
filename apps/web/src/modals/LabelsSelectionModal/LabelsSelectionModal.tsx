@@ -1,10 +1,11 @@
 import { useApolloClient, useMutation, useQuery } from '@apollo/client/react';
-import { Button, Card, ScrollArea, Skeleton, Stack, Text } from '@mantine/core';
+import { Button, ScrollArea, Skeleton, Stack, Text, Box } from '@mantine/core';
 import { ContextModalProps } from '@mantine/modals';
 import { useMemo, useState } from 'react';
 
 import { ButtonContainer } from '~components/ButtonContainer';
 import { SelectableLabel } from '~components/SelectableLabel';
+import { SettingsGroup } from '~components/SettingsGroup';
 import {
 	ENTRIES,
 	LABELS,
@@ -121,16 +122,16 @@ export const LabelsSelectionModal = ({
 
 	return (
 		<Stack gap="xl">
-			<ScrollArea.Autosize mah="60vh" type="auto">
+			<ScrollArea.Autosize mah="60vh" type="auto" offsetScrollbars="present">
 				{labelsLoading && !data ? (
-					<Stack gap="xs" mr="sm">
+					<Stack gap="xs">
 						<Skeleton height={42} />
 						<Skeleton height={42} />
 						<Skeleton height={42} />
 					</Stack>
 				) : data?.labels?.length ? (
-					<Card mr="sm">
-						<Stack gap="xs">
+					<Box>
+						<SettingsGroup>
 							{data.labels.map((label: Label) => (
 								<SelectableLabel
 									label={label}
@@ -140,8 +141,8 @@ export const LabelsSelectionModal = ({
 									onChange={() => toggleLabel(label.id)}
 								/>
 							))}
-						</Stack>
-					</Card>
+						</SettingsGroup>
+					</Box>
 				) : (
 					<Text size="sm" c="dimmed">
 						No labels available yet.
@@ -150,12 +151,12 @@ export const LabelsSelectionModal = ({
 			</ScrollArea.Autosize>
 
 			<ButtonContainer>
-				<Button variant="light" onClick={modals.openCreateLabelModal}>
+				<Button variant="default" onClick={modals.openCreateLabelModal}>
 					Create new
 				</Button>
 
 				<Button onClick={handleSelection} loading={loading}>
-					Save & Close
+					Save & close
 				</Button>
 			</ButtonContainer>
 		</Stack>

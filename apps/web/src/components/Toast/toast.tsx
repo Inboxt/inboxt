@@ -44,14 +44,3 @@ export function toastInfo(opts: Partial<Omit<ToastProps, 'id' | 'variant'>>) {
 		duration: opts?.duration ?? 4000,
 	});
 }
-export function toastWarning(opts: Partial<Omit<ToastProps, 'id' | 'variant'>>) {
-	return toast({
-		...opts,
-		title: opts.title || 'Warning',
-		variant: 'warning',
-		duration: opts?.duration ?? 5000,
-	});
-}
-export function toastLoading(opts: Partial<Omit<ToastProps, 'id' | 'variant'>>) {
-	return toast({ ...opts, title: opts.title || 'Loading', variant: 'loading' });
-}

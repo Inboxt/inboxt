@@ -1,7 +1,9 @@
 import { useMutation, useQuery } from '@apollo/client/react';
-import { Avatar } from '@mantine/core';
+import { ActionIcon, Avatar } from '@mantine/core';
 import {
+	IconBrandGithub,
 	IconCloudUpload,
+	IconHelp,
 	IconKey,
 	IconLogout,
 	IconMail,
@@ -17,6 +19,8 @@ import { client } from '~lib/graphql/client.ts';
 import { modals } from '~modals/modals';
 
 import { MenuDrawer } from '../MenuDrawer';
+
+import classes from './UserMenu.module.css';
 
 export const UserMenu = () => {
 	const navigate = useNavigate();
@@ -50,11 +54,12 @@ export const UserMenu = () => {
 		},
 		{
 			label: 'Labels',
+			dividerBefore: true,
 			icon: <IconTags />,
 			action: modals.openLabelsModal,
 		},
 		{
-			label: 'Saved Queries',
+			label: 'Saved queries',
 			icon: <IconSearch />,
 			action: modals.openSavedQueriesModal,
 		},
@@ -64,26 +69,45 @@ export const UserMenu = () => {
 			action: modals.openImportModal,
 		},
 		{
-			label: 'API Tokens',
+			label: 'API tokens',
 			icon: <IconKey />,
 			action: modals.openApiTokensModal,
 		},
 		{
-			label: 'Log Out',
+			label: 'Help & docs',
+			dividerBefore: true,
+			icon: <IconHelp />,
+			action: () =>
+				void window.open('https://docs.inboxt.app', '_blank', 'noopener,noreferrer'),
+		},
+		{
+			label: 'Source code',
+			icon: <IconBrandGithub />,
+			action: () =>
+				void window.open(
+					'https://github.com/Inboxt/inboxt',
+					'_blank',
+					'noopener,noreferrer',
+				),
+		},
+		{
+			label: 'Log out',
+			dividerBefore: true,
 			icon: <IconLogout />,
 			action: () => void handleSignOut(),
 		},
 	];
 
 	return (
-		<MenuDrawer items={USER_MENU_ITEMS} label="Quick Actions" height={440}>
-			<Avatar
-				name={data?.me?.username || 'User'}
-				color="initials"
-				allowedInitialsColors={['primary']}
-				radius="sm"
-				style={{ cursor: 'pointer' }}
-			/>
+		<MenuDrawer items={USER_MENU_ITEMS} label="Quick actions">
+			<ActionIcon variant="transparent" size={36} radius={10} aria-label="Account menu">
+				<Avatar
+					name={data?.me?.username || 'User'}
+					radius={10}
+					size={36}
+					classNames={{ placeholder: classes.avatar }}
+				/>
+			</ActionIcon>
 		</MenuDrawer>
 	);
 };

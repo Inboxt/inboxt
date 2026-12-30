@@ -1,0 +1,34 @@
+.modalContent,
+.modalHeader {
+	background-color: var(--app-bg);
+}
+
+.modalHeader {
+	padding-right: var(--mantine-spacing-md);
+}
+
+.modalTitle {
+	font-size: 17px;
+	font-weight: 700;
+	letter-spacing: -0.01em;
+	color: var(--app-text);
+}
+
+.modalClose {
+	border-radius: 8px;
+	color: var(--app-muted);
+
+	&:hover {
+		background-color: var(--app-hover);
+	}
+}
+
+.drawerContent,
+.drawerHeader {
+	background-color: var(--app-surface);
+}
+
+.accordionItem {
+	background-color: var(--app-surface);
+	border: 1px solid var(--app-border);
+}

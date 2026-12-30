@@ -1,5 +1,5 @@
 import { useMutation } from '@apollo/client/react';
-import { Button, Text, Stack, TextInput, Card, Alert, Box } from '@mantine/core';
+import { Button, Text, Stack, TextInput, Alert, Box } from '@mantine/core';
 import { useForm, schemaResolver } from '@mantine/form';
 import { ContextModalProps } from '@mantine/modals';
 import { IconAlertTriangleFilled } from '@tabler/icons-react';
@@ -39,7 +39,7 @@ export const DeleteAccountModal = ({ id, context }: ContextModalProps) => {
 						not be able to recover your account once this is done.
 					</Alert>
 
-					<Card>
+					<Box>
 						<Stack gap="md">
 							<Text size="sm">To confirm, please enter your email address:</Text>
 
@@ -51,7 +51,7 @@ export const DeleteAccountModal = ({ id, context }: ContextModalProps) => {
 						</Stack>
 
 						{error && <Box mt="sm">{error}</Box>}
-					</Card>
+					</Box>
 
 					<ButtonContainer>
 						<Button
@@ -63,7 +63,7 @@ export const DeleteAccountModal = ({ id, context }: ContextModalProps) => {
 						</Button>
 
 						<Button color="red" type="submit" loading={loading}>
-							Delete Account
+							Delete account
 						</Button>
 					</ButtonContainer>
 				</Stack>

@@ -38,7 +38,7 @@ export const FooterLinks = ({ separator = '•', position = 'left' }: FooterLink
 					size="xs"
 					c="dimmed"
 				>
-					Open Source
+					Open source
 				</Anchor>
 				{' · Licensed under AGPL-3.0-only'}
 			</Text>

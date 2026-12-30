@@ -167,6 +167,15 @@ export const LABELS = gql(`
 	}
 `);
 
+export const LABEL_COUNTS = gql(`
+	query labelCounts {
+		labels {
+			id
+			itemCount
+		}
+	}
+`);
+
 export const SAVED_ITEM = gql(`
 	query savedItem($query: GetSavedItemInput!) {
 		savedItem(query: $query) {
@@ -222,6 +231,25 @@ export const ENTRIES = gql(`
 				hasNextPage
 				endCursor
 			}
+			totalCount
+		}
+	}
+`);
+
+export const NAV_COUNTS = gql(`
+	query navCounts(
+		$inboxQuery: GetEntriesInput!
+		$newslettersQuery: GetEntriesInput!
+		$highlightsQuery: GetEntriesInput!
+	) {
+		inbox: entries(query: $inboxQuery) {
+			totalCount
+		}
+		newsletters: entries(query: $newslettersQuery) {
+			totalCount
+		}
+		highlights: entries(query: $highlightsQuery) {
+			totalCount
 		}
 	}
 `);

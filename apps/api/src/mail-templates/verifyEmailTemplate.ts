@@ -2,6 +2,7 @@ import { EMAIL_VERIFY } from '~common/constants/email.constants';
 
 import appHeader from './elements/appHeader';
 import baseStyles from './elements/baseStyles';
+import card from './elements/card';
 import codeBlock from './elements/codeBlock';
 import footer from './elements/footer';
 import header from './elements/header';
@@ -22,9 +23,8 @@ export const verifyEmailTemplate = ({
 	<mj-body>
 		${appHeader()}
 		
-		<mj-section>
-			<mj-column>
-				${header('📬 Verify your email address')}
+		${card(`
+				${header('Verify your email address')}
 				
 				<mj-text>
 					${
@@ -43,8 +43,7 @@ export const verifyEmailTemplate = ({
 							: 'If you didn’t create this account, you can safely ignore this email.'
 					}
 				</mj-text>
-			</mj-column>
-		</mj-section>
+		`)}
 		
 		${footer()}
 	</mj-body>

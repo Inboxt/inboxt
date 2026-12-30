@@ -170,56 +170,6 @@ export const getContainerTextNodePath = (node: Node | null): string => {
 	return `${parentXPath}::0`;
 };
 
-export const lookupByXPath = (xpath: string, container: HTMLElement): Text | null => {
-	if (!xpath) {
-		return null;
-	}
-
-	try {
-		// support parentPath::index form
-		const parts = xpath.split('::');
-
-		if (parts.length === 2) {
-			const parentPath = parts[0];
-			const idx = Number(parts[1]);
-
-			if (!parentPath) {
-				return null;
-			}
-
-			const parent = document.evaluate(
-				parentPath,
-				container,
-				null,
-				XPathResult.FIRST_ORDERED_NODE_TYPE,
-				null,
-			).singleNodeValue as Element | null;
-
-			if (parent) {
-				const nodes = collectNonHighlightTextNodes(parent);
-				return nodes[idx] ?? null;
-			}
-		}
-
-		// fallback to absolute xpath selecting text() node
-		const res = document.evaluate(
-			xpath,
-			document,
-			null,
-			XPathResult.FIRST_ORDERED_NODE_TYPE,
-			null,
-		).singleNodeValue;
-
-		if (res && res.nodeType === Node.TEXT_NODE) {
-			return res as Text;
-		}
-	} catch (_err) {
-		// ignore
-	}
-
-	return null;
-};
-
 export const getSafeTextRanges = (range: Range): SafeRange[] => {
 	const safeRanges: SafeRange[] = [];
 

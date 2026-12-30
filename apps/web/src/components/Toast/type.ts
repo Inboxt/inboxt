@@ -1,6 +1,6 @@
 import { ToastT } from 'sonner';
 
-export type ToastVariant = 'success' | 'error' | 'info' | 'warning' | 'loading';
+export type ToastVariant = 'success' | 'error' | 'info';
 
 export interface ToastProps extends Omit<ToastT, 'richColors'> {
 	title?: string;

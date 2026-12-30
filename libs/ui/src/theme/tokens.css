@@ -1,0 +1,35 @@
+@import '@fontsource-variable/inter';
+
+:root {
+	--app-bg: #f7f6f1;
+	--app-border: #e3e1d8;
+	--app-hover: #efeee6;
+	--app-surface: #ffffff;
+	--app-text: #1b1f1d;
+	--app-muted: #66706b;
+	--app-subtle: #8a897e;
+	--app-check: #b9b8ae;
+	--app-accent-text: var(--mantine-color-primary-9);
+}
+
+[data-mantine-color-scheme='dark'] {
+	--app-bg: var(--mantine-color-dark-7);
+	--app-border: var(--mantine-color-dark-4);
+	--app-hover: var(--mantine-color-dark-6);
+	--app-surface: var(--mantine-color-dark-6);
+	--app-text: var(--mantine-color-text);
+	--app-muted: var(--mantine-color-dark-2);
+	--app-subtle: var(--mantine-color-dark-2);
+	--app-check: var(--mantine-color-dark-3);
+	--app-accent-text: var(--mantine-color-primary-2);
+}
+
+body {
+	background-color: var(--app-bg);
+}
+
+html:root[data-mantine-color-scheme='light'] {
+	--mantine-color-text: var(--app-text);
+	--mantine-color-dimmed: var(--app-muted);
+	--mantine-color-default-border: var(--app-border);
+}

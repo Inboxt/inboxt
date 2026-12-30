@@ -1,5 +1,5 @@
 import { useMutation } from '@apollo/client/react';
-import { Stack, TextInput, Button, Flex, Card } from '@mantine/core';
+import { Stack, TextInput, Button, Text, Box } from '@mantine/core';
 import { useForm, schemaResolver } from '@mantine/form';
 import { ContextModalProps } from '@mantine/modals';
 
@@ -7,8 +7,8 @@ import { createLabelSchema } from '@inboxt/common';
 import { labelColors } from '@inboxt/ui';
 
 import { ButtonContainer } from '~components/ButtonContainer';
+import { ColorSwatches } from '~components/ColorSwatches';
 import { Form } from '~components/Form';
-import { LabelsColorInput } from '~components/LabelsColorInput';
 import { CREATE_LABEL } from '~lib/graphql';
 import { getRandomArrayItem } from '~utils/getRandomArrayItem';
 
@@ -19,7 +19,7 @@ export const CreateLabelModal = ({ id, context }: ContextModalProps) => {
 	});
 
 	const form = useForm({
-		mode: 'uncontrolled',
+		mode: 'controlled',
 		initialValues: { name: '', color: getRandomArrayItem(labelColors) as string },
 		validate: schemaResolver(createLabelSchema),
 	});
@@ -35,23 +35,27 @@ export const CreateLabelModal = ({ id, context }: ContextModalProps) => {
 		<Form onSubmit={form.onSubmit(handleCreateLabel)} error={error} setErrors={form.setErrors}>
 			{({ error }) => (
 				<Stack gap="xl">
-					<Card>
-						<Flex gap="md" direction={{ base: 'column', xs: 'row' }}>
+					<Box>
+						<Stack gap="md">
 							<TextInput
 								label="Name"
-								flex={1}
 								maxLength={30}
+								data-autofocus
 								{...form.getInputProps('name')}
 							/>
-							<LabelsColorInput
-								label="Color"
-								{...form.getInputProps('color')}
-								key={form.key('color')}
-							/>
-						</Flex>
+							<div>
+								<Text size="sm" fw={500} mb={8}>
+									Color
+								</Text>
+								<ColorSwatches
+									{...form.getInputProps('color')}
+									key={form.key('color')}
+								/>
+							</div>
+						</Stack>
 
 						{error}
-					</Card>
+					</Box>
 
 					<ButtonContainer>
 						<Button

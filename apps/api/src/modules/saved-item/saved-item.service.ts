@@ -203,11 +203,15 @@ export class SavedItemService {
 			prismaQuery.skip = 1;
 		}
 
-		const items = await this.getMany(userId, prismaQuery);
+		const [items, totalCount] = await Promise.all([
+			this.getMany(userId, prismaQuery),
+			this.count(userId, { where: prismaWhere }),
+		]);
 		const edges = items.map((item) => ({ node: item, cursor: item.id }));
 
 		return {
 			edges,
+			totalCount,
 		};
 	}
 

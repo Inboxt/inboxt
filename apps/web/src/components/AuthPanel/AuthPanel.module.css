@@ -1,0 +1,13 @@
+.panel {
+	padding: 20px;
+	background-color: var(--app-surface);
+	border: 1px solid var(--app-border);
+	border-radius: 12px;
+}
+
+.back {
+	align-self: center;
+	margin-top: 16px;
+	font-size: 13px;
+	color: var(--app-muted);
+}

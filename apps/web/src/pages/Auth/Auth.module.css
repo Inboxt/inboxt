@@ -1,32 +1,36 @@
-.headerContainer {
-	flex: 1 1 0;
+.screen {
 	display: flex;
-	align-items: center;
-	justify-content: flex-end;
-	background-color: var(--mantine-color-gray-1);
-
-	@mixin dark {
-		background-color: var(--mantine-color-dark-8);
-	}
+	flex-direction: column;
+	min-height: 100dvh;
+	padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
 }
 
-.formContainer {
-	flex: 2 1 0;
+.column {
 	display: flex;
-	align-items: center;
-	padding: 42px;
-
-	@media (max-width: $mantine-breakpoint-sm) {
-		align-items: flex-start;
-		justify-content: center;
-		padding: 21px;
-	}
+	flex-direction: column;
+	width: 100%;
+	max-width: 360px;
+	margin: auto;
 }
 
-.loginFooter {
-	width: 30%;
+.brand {
+	display: flex;
+	justify-content: center;
+	margin-bottom: 28px;
+}
 
-	@media (max-width: $mantine-breakpoint-sm) {
-		width: 100%;
-	}
+.title {
+	font-size: 24px;
+	font-weight: 700;
+	letter-spacing: -0.01em;
+	text-align: center;
+}
+
+.subtitle {
+	margin-top: 6px;
+	margin-bottom: 20px;
+	font-size: 14px;
+	line-height: 1.5;
+	text-align: center;
+	color: var(--app-muted);
 }

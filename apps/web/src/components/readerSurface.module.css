@@ -1,0 +1,22 @@
+.surface.surface {
+	--app-text: var(--mantine-color-text);
+	--app-muted: color-mix(in srgb, var(--mantine-color-text) 65%, transparent);
+	--app-subtle: var(--app-muted);
+	--app-hover: color-mix(in srgb, var(--mantine-color-text) 7%, transparent);
+	--app-border: var(--reader-border-color);
+	--app-surface: var(--mantine-color-body);
+
+	border: 1px solid var(--reader-border-color);
+	border-radius: 12px;
+	background-color: var(--mantine-color-body);
+	color: var(--mantine-color-text);
+	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+}
+
+.surface header {
+	background-color: var(--mantine-color-body);
+}
+
+.sheetInner {
+	left: 0;
+}

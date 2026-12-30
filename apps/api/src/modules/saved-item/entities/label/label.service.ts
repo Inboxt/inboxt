@@ -3,6 +3,7 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import { createLabelSchema, updateLabelSchema } from '@inboxt/common';
 import { Prisma } from '@inboxt/prisma';
 
+import { SavedItemStatus } from '~common/enums/saved-item-status.enum';
 import { AppException } from '~common/utils/app-exception';
 import { PrismaService } from '~modules/prisma/prisma.service';
 
@@ -20,6 +21,20 @@ export class LabelService {
 			orderBy: [{ order: 'asc' }, { createdAt: 'asc' }],
 			where: { ...query.where, userId },
 		});
+	}
+
+	/**
+	 * Active items per label, in one query for all of them. Matches what picking the label in the UI
+	 * lists (`in:inbox label:…`).
+	 */
+	async countActiveItems(userId: string) {
+		const rows = await this.prisma.saved_item_label.groupBy({
+			by: ['labelId'],
+			where: { saved_item: { userId, status: SavedItemStatus.ACTIVE } },
+			_count: { _all: true },
+		});
+
+		return new Map(rows.map((row) => [row.labelId, row._count._all]));
 	}
 
 	async create(userId: string, data: Omit<Prisma.labelCreateInput, 'user' | 'userId'>) {

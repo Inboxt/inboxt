@@ -1,0 +1,19 @@
+.colorButton {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 26px;
+	height: 26px;
+	margin: 0 -8px;
+	border-radius: 50%;
+
+	&:hover,
+	&[aria-expanded='true'] {
+		background-color: var(--app-hover);
+		box-shadow: inset 0 0 0 1px var(--app-border);
+	}
+}
+
+.nameInput.nameInput {
+	padding-left: 8px;
+}

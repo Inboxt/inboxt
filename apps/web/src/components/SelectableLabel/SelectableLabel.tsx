@@ -1,5 +1,6 @@
 import { Checkbox, Group, Text } from '@mantine/core';
-import { IconLabelImportantFilled } from '@tabler/icons-react';
+
+import { LABEL_DOT_RING } from '@inboxt/ui';
 
 import { Label } from '~lib/graphql';
 
@@ -21,8 +22,20 @@ export const SelectableLabel = ({
 	return (
 		<label className={classes.selectableLabel}>
 			<Group wrap="nowrap" className={classes.selectableLabelGroup}>
-				<IconLabelImportantFilled size={21} style={{ color: label.color }} />
-				<Text className={classes.selectableLabelText}>{label.name}</Text>
+				<span
+					style={{
+						width: 10,
+						height: 10,
+						borderRadius: '50%',
+						display: 'inline-block',
+						flex: 'none',
+						backgroundColor: label.color,
+						boxShadow: LABEL_DOT_RING,
+					}}
+				/>
+				<Text size="sm" fw={500} className={classes.selectableLabelText}>
+					{label.name}
+				</Text>
 			</Group>
 
 			<Checkbox

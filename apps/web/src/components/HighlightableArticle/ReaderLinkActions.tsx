@@ -1,10 +1,12 @@
-import { Button, Divider, Drawer, Paper, Stack, Text, Title } from '@mantine/core';
-import { IconExternalLink, IconLink, IconPlus, IconX } from '@tabler/icons-react';
+import { Box, Drawer, Paper, Text, UnstyledButton } from '@mantine/core';
+import { IconExternalLink, IconLink, IconPlus } from '@tabler/icons-react';
+import clsx from 'clsx';
 import { useEffect, useRef } from 'react';
 
+import { menuClasses, sheetClassNames } from '~components/menuStyles';
 import { useScreenQuery } from '~hooks/useScreenQuery';
 
-import menuDrawerClasses from '../MenuDrawer/MenuDrawer.module.css';
+import surface from '../readerSurface.module.css';
 
 type ReaderLinkActionsProps = {
 	linkActions: {
@@ -16,6 +18,17 @@ type ReaderLinkActionsProps = {
 	onSaveLink: () => void;
 	onOpenLink: () => void;
 	onCopyLink: () => void;
+};
+
+const splitUrl = (url: string) => {
+	try {
+		const { hostname, pathname, search } = new URL(url);
+		const path = `${pathname}${search}`;
+
+		return { hostname: hostname || url, path: path === '/' ? '' : path };
+	} catch {
+		return { hostname: url, path: '' };
+	}
 };
 
 export const ReaderLinkActions = ({
@@ -50,10 +63,12 @@ export const ReaderLinkActions = ({
 
 		document.addEventListener('mousedown', handleOutsideClick);
 		document.addEventListener('keydown', handleEscape);
+		window.addEventListener('scroll', onClose, true);
 
 		return () => {
 			document.removeEventListener('mousedown', handleOutsideClick);
 			document.removeEventListener('keydown', handleEscape);
+			window.removeEventListener('scroll', onClose, true);
 		};
 	}, [linkActions, onClose, isAboveXsScreen]);
 
@@ -61,10 +76,10 @@ export const ReaderLinkActions = ({
 		return null;
 	}
 
-	const desktopPanelWidth = 280;
+	const desktopPanelWidth = 240;
 	const edgePadding = 12;
 	const panelOffset = 12;
-	const estimatedPanelHeight = 270;
+	const estimatedPanelHeight = 180;
 
 	const desktopMinX = desktopPanelWidth / 2 + edgePadding;
 	const desktopMaxX = window.innerWidth - desktopPanelWidth / 2 - edgePadding;
@@ -75,54 +90,50 @@ export const ReaderLinkActions = ({
 		: Math.min(window.innerHeight - edgePadding, linkActions.y + panelOffset);
 	const desktopTransform = canOpenAbove ? 'translate(-50%, -100%)' : 'translate(-50%, 0)';
 
+	const itemClass = isAboveXsScreen
+		? clsx(menuClasses.item, menuClasses.buttonItem)
+		: menuClasses.sheetItem;
+	const actions = [
+		{ label: 'Save to Inboxt', icon: IconPlus, onClick: onSaveLink },
+		{ label: 'Open link', icon: IconExternalLink, onClick: onOpenLink },
+		{ label: 'Copy link', icon: IconLink, onClick: onCopyLink },
+	].map(({ label, icon: Icon, onClick }) => (
+		<UnstyledButton key={label} className={itemClass} onClick={onClick}>
+			<Icon size={isAboveXsScreen ? 16 : 18} stroke={1.75} />
+			{label}
+		</UnstyledButton>
+	));
+	const { hostname, path } = splitUrl(linkActions.url);
+	const url = (
+		<Box px={10} pt={4} pb={8} mb={4} style={{ borderBottom: '1px solid var(--app-border)' }}>
+			<Text component="div" size="sm" fw={700} truncate="end">
+				{hostname}
+			</Text>
+			{path && (
+				<Text component="div" size="xs" c="var(--app-muted)" truncate="end">
+					{path}
+				</Text>
+			)}
+		</Box>
+	);
+
 	if (!isAboveXsScreen) {
 		return (
 			<Drawer
 				opened
 				onClose={onClose}
 				position="bottom"
-				size={238}
-				title={<Title order={4}>Link Options</Title>}
+				portalProps={{ target: '#reader-root' }}
+				size="auto"
+				title="Link options"
 				classNames={{
-					header: menuDrawerClasses.drawerHeader,
-				}}
-				overlayProps={{ opacity: 0.6 }}
-				closeButtonProps={{
-					icon: <IconX size={24} color="var(--mantine-color-text)" />,
+					...sheetClassNames,
+					content: clsx(sheetClassNames.content, surface.surface),
+					inner: surface.sheetInner,
 				}}
 			>
-				<Stack gap="xxxs" pb={0}>
-					<Text size="xs" c="dimmed" mb="xs" lineClamp={2}>
-						{linkActions.url}
-					</Text>
-					<Button
-						leftSection={<IconPlus size={16} />}
-						variant="filled"
-						size="sm"
-						justify="flex-start"
-						onClick={onSaveLink}
-					>
-						Save to Inboxt
-					</Button>
-					<Button
-						leftSection={<IconExternalLink size={16} />}
-						variant="light"
-						size="sm"
-						justify="flex-start"
-						onClick={onOpenLink}
-					>
-						Open link
-					</Button>
-					<Button
-						leftSection={<IconLink size={16} />}
-						variant="subtle"
-						size="sm"
-						justify="flex-start"
-						onClick={onCopyLink}
-					>
-						Copy link
-					</Button>
-				</Stack>
+				{url}
+				{actions}
 			</Drawer>
 		);
 	}
@@ -130,10 +141,7 @@ export const ReaderLinkActions = ({
 	return (
 		<Paper
 			ref={linkActionsRef}
-			withBorder
-			shadow="md"
-			radius="md"
-			p="xs"
+			className={clsx(menuClasses.dropdown, surface.surface)}
 			style={{
 				position: 'fixed',
 				top: desktopTop,
@@ -144,43 +152,8 @@ export const ReaderLinkActions = ({
 				maxWidth: 'calc(100vw - 24px)',
 			}}
 		>
-			<Stack gap="xxs">
-				<Title order={6}>Link options</Title>
-				<Text size="sm" lineClamp={2} c="dimmed">
-					{linkActions.url}
-				</Text>
-				<Divider color="var(--mantine-color-default-border)" />
-				<Button
-					leftSection={<IconPlus size={16} />}
-					variant="filled"
-					radius="xs"
-					size="sm"
-					justify="flex-start"
-					onClick={onSaveLink}
-				>
-					Save to Inboxt
-				</Button>
-				<Button
-					leftSection={<IconExternalLink size={16} />}
-					variant="light"
-					radius="xs"
-					size="sm"
-					justify="flex-start"
-					onClick={onOpenLink}
-				>
-					Open link
-				</Button>
-				<Button
-					leftSection={<IconLink size={16} />}
-					variant="subtle"
-					radius="xs"
-					size="sm"
-					justify="flex-start"
-					onClick={onCopyLink}
-				>
-					Copy link
-				</Button>
-			</Stack>
+			{url}
+			{actions}
 		</Paper>
 	);
 };

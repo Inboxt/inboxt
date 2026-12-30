@@ -1,22 +1,16 @@
 import { APP_PRIMARY_COLOR } from '@inboxt/common';
 
-interface ButtonProps {
-	text: string;
-	url: string;
-}
-
-export default ({ text, url }: ButtonProps): string => `
+export default ({ text, url }: { text: string; url: string }): string => `
 <mj-button
 	href="${url}"
 	background-color="${APP_PRIMARY_COLOR}"
-	border-radius="4px"
-	color="white"
-	font-family="Helvetica, Arial, sans-serif"
+	border-radius="10px"
+	color="#ffffff"
 	font-size="14px"
 	font-weight="600"
-	inner-padding="10px 20px"
-	padding-top="10px"
-	padding-bottom="10px"
+	inner-padding="12px 20px"
+	padding="12px 0"
+	width="100%"
 >
 	${text}
 </mj-button>

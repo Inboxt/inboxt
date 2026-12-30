@@ -1,65 +1,126 @@
-.navbar {
-	transition:
-			width 0.3s,
-			margin 0.3s;
+.topbar {
+	flex: none;
+	width: 100%;
+	max-width: 900px;
+	margin: 0 auto;
+	box-sizing: border-box;
+	padding: 14px 20px;
+	border-bottom: 1px solid var(--app-border);
 	display: flex;
-	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	color: var(--app-text);
 }
 
-.navbarLabelsList {
-	flex: 1 1 0;
-	overflow-y: auto;
-	min-height: 0;
-}
+.topNavLink {
+	&:active {
+		scale: 0.96;
+	}
 
-.closedNavbar {
-	width: 60px;
-	margin-left: 250px;
-}
-
-.openedNavbar {
-	width: 240px;
-	margin-left: 70px;
-}
-
-.mobileDrawerTitle {
-	font-size: var(--mantine-font-size-xxl);
-	font-weight: 700;
-}
-
-.mobileDrawerContent {
+	height: 32px;
+	padding: 0 12px;
+	border-radius: 8px;
+	font-size: 14px;
+	font-weight: 500;
 	display: flex;
-	flex-direction: column;
-	overflow: hidden;
-	height: 100%;
-}
-
-.mobileDrawerBody {
-	height: 100%;
-	display: flex;
-	flex-direction: column;
-	min-height: 0;
-	overflow: hidden;
-}
-
-.mobileNavMain {
-	flex: 1 1 0;
-	min-height: 0;
-	display: flex;
-	flex-direction: column;
-	overflow: hidden;
-}
-
-.navLinkRoot {
-	height: 44px;
+	align-items: center;
+	gap: 7px;
 	white-space: nowrap;
+
+	&:hover {
+		background-color: var(--app-hover);
+	}
 }
 
-.navLinkLabel {
-	font-size: var(--mantine-font-size-lg);
+.navText {
+	display: inline-flex;
+	flex-direction: column;
+	align-items: center;
 }
 
-.navLinkLabel div {
-	overflow: hidden;
-	text-overflow: ellipsis;
+.navInner {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 6px;
+}
+
+.topNavLinkCount {
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--app-muted);
+}
+
+.topNavLinkActive {
+	background-color: var(--mantine-color-primary-light);
+	color: var(--app-accent-text);
+
+	&:hover {
+		background-color: var(--mantine-color-primary-light);
+	}
+
+	& .topNavLinkCount {
+		color: inherit;
+		opacity: 0.8;
+	}
+}
+
+.filterButton {
+	&:active {
+		scale: 0.96;
+	}
+
+	height: 36px;
+	padding: 0 12px;
+	margin-right: 4px;
+	border: 1px solid var(--app-border);
+	border-radius: 10px;
+	background-color: var(--app-surface);
+	font-size: 13px;
+	font-weight: 500;
+	display: flex;
+	align-items: center;
+	gap: 7px;
+
+	&:hover {
+		background-color: var(--app-hover);
+	}
+}
+
+.filterDots {
+	display: flex;
+}
+
+.filterDot {
+	width: 13px;
+	height: 13px;
+	box-sizing: border-box;
+	border-radius: 50%;
+	border: 2px solid var(--app-surface);
+	margin-left: -6px;
+
+	&:first-child {
+		margin-left: 0;
+	}
+}
+
+.addButton {
+	height: 36px;
+	padding: 0 14px;
+	margin-right: 6px;
+	border-radius: 10px;
+	font-size: 13px;
+	font-weight: 600;
+}
+
+.filterScroll {
+	max-height: min(45vh, 320px);
+	overflow-y: auto;
+	scrollbar-width: thin;
+}
+
+.dropdownDot {
+	display: block;
+	width: 9px;
+	height: 9px;
+	border-radius: 50%;
 }

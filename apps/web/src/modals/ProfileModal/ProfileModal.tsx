@@ -1,25 +1,18 @@
 import { useMutation, useQuery } from '@apollo/client/react';
 import {
-	Accordion,
 	Alert,
 	Box,
 	Button,
-	Card,
-	Flex,
-	MantineColorScheme,
-	SegmentedControl,
 	SimpleGrid,
 	Skeleton,
 	Stack,
-	Text,
 	TextInput,
-	Title,
-	useComputedColorScheme,
+	Text,
 	useMantineColorScheme,
 } from '@mantine/core';
 import { useForm, schemaResolver } from '@mantine/form';
 import { ContextModalProps } from '@mantine/modals';
-import { IconBell, IconDatabase, IconHighlight } from '@tabler/icons-react';
+import { IconBell } from '@tabler/icons-react';
 import dayjs from 'dayjs';
 import duration from 'dayjs/plugin/duration';
 import { useEffect } from 'react';
@@ -30,8 +23,10 @@ dayjs.extend(duration);
 
 import { ButtonContainer } from '~components/ButtonContainer';
 import { Form } from '~components/Form';
+import { SettingsGroup, SettingsRow } from '~components/SettingsGroup';
+import { ThemePicker } from '~components/ThemePicker';
 import { toastSuccess } from '~components/Toast';
-import { useScreenQuery } from '~hooks/useScreenQuery.tsx';
+import { usePwaInstall } from '~hooks/usePwaInstall';
 import { ACTIVE_USER, ExportType, UPDATE_ACCOUNT } from '~lib/graphql';
 import { runtimeConfig } from '~lib/runtime-config.ts';
 import { modals } from '~modals/modals';
@@ -39,8 +34,8 @@ import { router } from '~router/index.tsx';
 
 export const ProfileModal = ({ id, context }: ContextModalProps) => {
 	const { setColorScheme, colorScheme } = useMantineColorScheme();
-	const computedColorScheme = useComputedColorScheme();
-	const isBelowXsScreen = useScreenQuery('xs', 'below');
+
+	const { isInstalled, install } = usePwaInstall();
 
 	const { data, loading } = useQuery(ACTIVE_USER, { fetchPolicy: 'cache-and-network' });
 
@@ -96,8 +91,8 @@ export const ProfileModal = ({ id, context }: ContextModalProps) => {
 	return (
 		<Form onSubmit={form.onSubmit(handleUpdateProfile)} error={updateProfileError}>
 			{({ error }) => (
-				<Stack gap="xl">
-					<Card>
+				<Stack gap="lg">
+					<div>
 						<Skeleton visible={loading}>
 							<SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
 								<TextInput
@@ -121,256 +116,120 @@ export const ProfileModal = ({ id, context }: ContextModalProps) => {
 						</Skeleton>
 
 						{error && <Box mt="sm">{error}</Box>}
-					</Card>
+					</div>
 
-					<Card>
-						<Title order={5}>Theme</Title>
-						<SegmentedControl
-							fullWidth
-							mt="sm"
-							color={computedColorScheme === 'dark' ? undefined : 'dark'}
-							value={colorScheme}
-							onChange={(value) => setColorScheme(value as MantineColorScheme)}
-							data={[
-								{ label: 'System', value: 'auto' },
-								{ label: 'Light', value: 'light' },
-								{ label: 'Dark', value: 'dark' },
-							]}
+					<div>
+						<Text size="xs" fw={600} c="dimmed" mb={6}>
+							Appearance
+						</Text>
+						<ThemePicker value={colorScheme} onChange={setColorScheme} />
+					</div>
+
+					<SettingsGroup title="Library">
+						<SettingsRow
+							title="Labels"
+							description={`${labelsUsed} labels used`}
+							onClick={modals.openLabelsModal}
 						/>
-					</Card>
+						<SettingsRow
+							title="Email addresses"
+							description={`${inboundEmailAddressesUsed} used · receive newsletters in Inboxt`}
+							onClick={modals.openEmailsModal}
+						/>
+						<SettingsRow
+							title="Reading statistics"
+							description="Your reading activity and habits"
+							onClick={modals.openStatsModal}
+						/>
+					</SettingsGroup>
 
-					<Card>
-						<Flex
-							justify="space-between"
-							align={{ base: 'stretch', xs: 'center' }}
-							gap="md"
-							direction={{ base: 'column', xs: 'row' }}
-						>
-							<Stack gap="xxxs">
-								<Title order={5}>Statistics</Title>
-								<Text size="xs" c="dimmed">
-									Detailed overview of your reading activity and habits.
-								</Text>
-							</Stack>
-							<Button onClick={modals.openStatsModal} size="xs" variant="light">
-								View Stats
-							</Button>
-						</Flex>
-					</Card>
+					<SettingsGroup title="Apps">
+						<SettingsRow
+							title="Browser extension"
+							description="Save pages with one click from your toolbar"
+							href="https://docs.inboxt.app/installation#browser-extensions"
+						/>
+						{!isInstalled && (
+							<SettingsRow
+								title="Install app"
+								description="Add Inboxt to your home screen or desktop"
+								onClick={() => void install()}
+							/>
+						)}
+					</SettingsGroup>
 
-					<Card>
-						<Stack gap="md">
-							<Title order={5}>Install & access</Title>
-							<Flex
-								justify="space-between"
-								align={{ base: 'stretch', xs: 'center' }}
-								gap="md"
-								direction={{ base: 'column', xs: 'row' }}
-							>
-								<Stack gap={2}>
-									<Text size="sm">Browser extension</Text>
-									<Text size="xs" c="dimmed">
-										Save pages with one click from your browser toolbar.
-									</Text>
-								</Stack>
+					<SettingsGroup title="Export your data">
+						<SettingsRow
+							title="Full account"
+							description="Once every 24 hours, sent by email"
+							onClick={() =>
+								modals.openExportDataModal({
+									title: 'Export full account data',
+									type: ExportType.All,
+								})
+							}
+						/>
+						<SettingsRow
+							title="Highlights only"
+							description="Unlimited, downloads in your browser; large files may be emailed"
+							onClick={() =>
+								modals.openExportDataModal({
+									title: 'Export highlights',
+									type: ExportType.Highlights,
+								})
+							}
+						/>
+					</SettingsGroup>
 
-								<Button
-									component="a"
-									href="https://docs.inboxt.app/installation#browser-extensions"
-									size="xs"
-									variant="default"
-								>
-									Install Extension
-								</Button>
-							</Flex>
+					{import.meta.env.PROD &&
+						(runtimeConfig.webErrorsDsn || runtimeConfig.apiErrorsDsnConfigured) && (
+							<SettingsGroup title="Diagnostics">
+								{runtimeConfig.webErrorsDsn && (
+									<SettingsRow
+										title="Test web error"
+										description="Check that Sentry error reporting works"
+										onClick={() => {
+											toastSuccess({
+												title: 'Test Web error triggered.',
+												description: 'Check your Sentry dashboard.',
+											});
 
-							<Flex
-								justify="space-between"
-								align={{ base: 'stretch', xs: 'center' }}
-								gap="md"
-								direction={{ base: 'column', xs: 'row' }}
-							>
-								<Stack gap={2}>
-									<Text size="sm">Add to home screen</Text>
-									<Text size="xs" c="dimmed">
-										Get quick access to Inboxt on mobile or desktop.
-									</Text>
-								</Stack>
-
-								<Button
-									component="a"
-									href="https://docs.inboxt.app/installation#mobile-and-progressive-web-app"
-									size="xs"
-									variant="default"
-								>
-									View Instructions
-								</Button>
-							</Flex>
-						</Stack>
-					</Card>
-
-					<Card>
-						<Flex
-							justify="space-between"
-							align={{ base: 'stretch', xs: 'center' }}
-							gap="md"
-							direction={{ base: 'column', xs: 'row' }}
-						>
-							<Stack gap="xxxs" maw={isBelowXsScreen ? '100%' : '60%'}>
-								<Title order={5}>Email Addresses</Title>
-
-								<Text size="xs" c="dimmed">
-									{`${inboundEmailAddressesUsed} addresses used`}
-								</Text>
-
-								<Text size="xs" c="dimmed">
-									Create private email addresses to receive newsletters and other
-									messages directly in Inboxt.
-								</Text>
-							</Stack>
-
-							<Button size="xs" variant="light" onClick={modals.openEmailsModal}>
-								Manage
-							</Button>
-						</Flex>
-					</Card>
-
-					<Card>
-						<Skeleton visible={loading}>
-							<Flex
-								justify="space-between"
-								align={{ base: 'stretch', xs: 'center' }}
-								gap="md"
-								direction={{ base: 'column', xs: 'row' }}
-							>
-								<Stack gap="xxxs">
-									<Title order={5}>Labels</Title>
-									<Text size="xs" c="dimmed">
-										{labelsUsed} labels used
-									</Text>
-									<Text size="xs" c="dimmed">
-										Use labels to organize your saved content.
-									</Text>
-								</Stack>
-								<Button onClick={modals.openLabelsModal} size="xs" variant="light">
-									Manage
-								</Button>
-							</Flex>
-						</Skeleton>
-					</Card>
-
-					{loading ? (
-						<Skeleton visible={loading} height={48} />
-					) : (
-						<Accordion variant="separated" radius="md">
-							<Accordion.Item value="export">
-								<Accordion.Control>Export Your Data</Accordion.Control>
-								<Accordion.Panel>
-									<Stack gap="xs">
-										<Text size="sm">
-											Choose how to export your data: full account export
-											(once every 24 hours, sent by email) or highlights only
-											(unlimited, downloads in your browser; large files may
-											be emailed).
-										</Text>
-
-										<Flex gap="md" direction={{ base: 'column', xs: 'row' }}>
-											<Button
-												leftSection={<IconDatabase size={16} />}
-												variant="default"
-												fullWidth
-												onClick={() =>
-													modals.openExportDataModal({
-														title: 'Export Full Account Data',
-														type: ExportType.All,
-													})
-												}
-											>
-												Export Full Account Data
-											</Button>
-
-											<Button
-												leftSection={<IconHighlight size={16} />}
-												variant="default"
-												fullWidth
-												onClick={() =>
-													modals.openExportDataModal({
-														title: 'Export Highlights',
-														type: ExportType.Highlights,
-													})
-												}
-											>
-												Export Highlights
-											</Button>
-										</Flex>
-									</Stack>
-								</Accordion.Panel>
-							</Accordion.Item>
-
-							{import.meta.env.PROD &&
-								(runtimeConfig.webErrorsDsn ||
-									runtimeConfig.apiErrorsDsnConfigured) && (
-									<Accordion.Item value="diagnostics">
-										<Accordion.Control>Diagnostics</Accordion.Control>
-										<Accordion.Panel>
-											<Stack gap="xs">
-												<Text size="sm">
-													Test that Sentry error reporting is configured
-													correctly by triggering a web or API error.
-												</Text>
-
-												<Flex
-													gap="md"
-													direction={{ base: 'column', xs: 'row' }}
-												>
-													{runtimeConfig.webErrorsDsn && (
-														<Button
-															variant="default"
-															fullWidth
-															onClick={() => {
-																toastSuccess({
-																	title: 'Test Web error triggered.',
-																	description:
-																		'Check your Sentry dashboard.',
-																});
-
-																throw new Error(
-																	'This is a test frontend error for Sentry',
-																);
-															}}
-														>
-															Test Web Error
-														</Button>
-													)}
-
-													{runtimeConfig.apiErrorsDsnConfigured && (
-														<Button
-															variant="default"
-															fullWidth
-															onClick={async () => {
-																try {
-																	await fetch('/api/test-error');
-																} catch (_err) {
-																	// Error is expected as it throws on server
-																}
-
-																toastSuccess({
-																	title: 'Test API error triggered.',
-																	description:
-																		'Check your Sentry dashboard.',
-																});
-															}}
-														>
-															Test API Error
-														</Button>
-													)}
-												</Flex>
-											</Stack>
-										</Accordion.Panel>
-									</Accordion.Item>
+											throw new Error(
+												'This is a test frontend error for Sentry',
+											);
+										}}
+									/>
 								)}
-						</Accordion>
-					)}
+
+								{runtimeConfig.apiErrorsDsnConfigured && (
+									<SettingsRow
+										title="Test API error"
+										description="Check that Sentry error reporting works"
+										onClick={async () => {
+											try {
+												await fetch('/api/test-error');
+											} catch (_err) {
+												// Error is expected as it throws on server
+											}
+
+											toastSuccess({
+												title: 'Test API error triggered.',
+												description: 'Check your Sentry dashboard.',
+											});
+										}}
+									/>
+								)}
+							</SettingsGroup>
+						)}
+
+					<SettingsGroup>
+						<SettingsRow
+							danger
+							title="Delete account"
+							description="Permanently removes your account and data"
+							onClick={modals.openDeleteAccountModal}
+						/>
+					</SettingsGroup>
 
 					<ButtonContainer>
 						<Button
@@ -381,19 +240,9 @@ export const ProfileModal = ({ id, context }: ContextModalProps) => {
 							Cancel
 						</Button>
 
-						<Flex gap="md" direction={{ base: 'column', xs: 'row' }}>
-							<Button
-								variant="light"
-								color="red"
-								onClick={modals.openDeleteAccountModal}
-							>
-								Delete Account
-							</Button>
-
-							<Button type="submit" loading={updateProfileLoading}>
-								Save
-							</Button>
-						</Flex>
+						<Button type="submit" loading={updateProfileLoading}>
+							Save
+						</Button>
 					</ButtonContainer>
 				</Stack>
 			)}

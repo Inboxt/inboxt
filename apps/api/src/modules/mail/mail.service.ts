@@ -5,6 +5,7 @@ import dayjs from 'dayjs';
 import mjml2html from 'mjml';
 
 import { EMAIL_FORWARDED } from '~common/constants/email.constants';
+import { githubMarkAttachment } from '~mail-templates/elements/footer';
 import { forwardedEmailTemplate } from '~mail-templates/forwardedEmailTemplate';
 import { ContentExtractionService } from '~services/content-extraction.service';
 
@@ -40,7 +41,7 @@ export class MailService {
 		let htmlContent = rawHtmlContent;
 
 		if (htmlContent) {
-			htmlContent = this.contentExtractionService.sanitizeHtml(htmlContent);
+			htmlContent = this.contentExtractionService.sanitizeForwardedHtml(htmlContent);
 		}
 
 		await this.sendTemplate({
@@ -88,6 +89,7 @@ export class MailService {
 			subject: options.subject,
 			html: await this.renderTemplate(options.template, options.templateData),
 			headers: options.headers,
+			attachments: [githubMarkAttachment],
 		});
 	}
 }

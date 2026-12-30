@@ -2,9 +2,10 @@ import { Center } from '@mantine/core';
 import React, { useEffect, useState } from 'react';
 import ReactDOM from 'react-dom/client';
 
-import { AppThemeProvider } from '@inboxt/ui';
+import { AppThemeProvider, appBaseTheme } from '@inboxt/ui';
 
 import '@mantine/core/styles.css';
+import '@inboxt/ui/tokens.css';
 
 import { ApiTokenSettings } from '@/components/ApiTokenSettings';
 import { ApiTokenSetup } from '@/components/ApiTokenSetup';
@@ -29,7 +30,7 @@ const Options = () => {
 	}
 
 	return (
-		<Center style={{ minHeight: '100vh', backgroundColor: 'var(--mantine-color-gray-0)' }}>
+		<Center style={{ minHeight: '100vh' }}>
 			{isConfigured ? (
 				<ApiTokenSettings />
 			) : (
@@ -41,7 +42,7 @@ const Options = () => {
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
 	<React.StrictMode>
-		<AppThemeProvider>
+		<AppThemeProvider themeOverride={appBaseTheme} defaultColorScheme="auto">
 			<Options />
 		</AppThemeProvider>
 	</React.StrictMode>,

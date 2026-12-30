@@ -1,12 +1,13 @@
-import { Box, Breadcrumbs, Group, Stack, Text } from '@mantine/core';
-import { useHover, useLongPress } from '@mantine/hooks';
-import { IconQuoteFilled } from '@tabler/icons-react';
+import { Box, Group, Text } from '@mantine/core';
+import { useHover } from '@mantine/hooks';
+import { IconHighlight } from '@tabler/icons-react';
 import { useNavigate } from '@tanstack/react-router';
 import dayjs from 'dayjs';
 
 import { ItemsOptions } from '~components/ItemsOptions';
 import { ReaderCheckbox } from '~components/ReaderCheckbox';
 import { useContentSelection } from '~context/content-selection';
+import { useLongPressSelect } from '~hooks/useLongPressSelect';
 import { useScreenQuery } from '~hooks/useScreenQuery.tsx';
 import { Highlight } from '~lib/graphql';
 
@@ -19,22 +20,30 @@ type HighlightItemProps = {
 export const HighlightItem = ({ highlight }: HighlightItemProps) => {
 	const { hovered, ref } = useHover();
 	const navigate = useNavigate();
-	const isBelowLgScreen = useScreenQuery('lg', 'below');
-	const isAboveSmScreen = useScreenQuery('sm', 'above');
+	const isBelowMdScreen = useScreenQuery('md', 'below');
 
 	const { selectedItems, toggleItemSelection, isSelected } = useContentSelection();
 	const selected = isSelected(highlight.id);
-	const handleLongPress = () => {
-		toggleItemSelection(highlight);
-	};
+	const longPressHandlers = useLongPressSelect(() => toggleItemSelection(highlight));
+	const sourceTitle = highlight.savedItemTitle || 'Unknown title';
 
-	const longPressHandlers = useLongPress(handleLongPress, { threshold: 800 });
-	const sourceTitle = highlight.savedItemTitle || 'Unknown Title';
+	const createdAt = dayjs(highlight.createdAt);
+
+	const checkbox = (
+		<ReaderCheckbox
+			aria-label="Select highlight"
+			checked={selected}
+			onChange={() => toggleItemSelection(highlight)}
+			onClick={(e) => {
+				e.stopPropagation();
+			}}
+		/>
+	);
 
 	return (
-		<Stack
-			p="md"
+		<Box
 			className={classes.highlight}
+			data-selected={selected || undefined}
 			onClick={() => {
 				if (selectedItems.length > 0) {
 					toggleItemSelection(highlight);
@@ -53,47 +62,28 @@ export const HighlightItem = ({ highlight }: HighlightItemProps) => {
 			ref={ref}
 			{...longPressHandlers}
 		>
-			<Group wrap="nowrap" maw="100%">
-				<ReaderCheckbox
-					checked={selected}
-					onChange={() => toggleItemSelection(highlight)}
-					onClick={(e) => {
-						e.stopPropagation();
-					}}
-					px={3}
-				/>
+			<Group wrap="nowrap" align="flex-start" gap={12}>
+				{!isBelowMdScreen && <Box className={classes.selectBox}>{checkbox}</Box>}
 
-				<Stack gap="xxs" flex={1} miw={0}>
-					<Group wrap="nowrap" gap="md" pos="relative" miw={0}>
-						<Breadcrumbs separator="•" className={classes.breadcrumb}>
-							<Text fz="sm" lh="sm" className={classes.text}>
-								{sourceTitle}
-							</Text>
+				<Box flex={1} miw={0}>
+					<Box className={classes.meta}>
+						<span className={classes.lead}>
+							{isBelowMdScreen && selectedItems.length > 0 ? (
+								checkbox
+							) : (
+								<IconHighlight size={14} />
+							)}
+						</span>
+						<span className={classes.source}>{sourceTitle}</span>
+						<span>
+							·{' '}
+							{createdAt.format(
+								createdAt.isSame(new Date(), 'year') ? 'MMM D' : 'MMM D, YYYY',
+							)}
+						</span>
+					</Box>
 
-							<Text fz="sm" className={classes.text}>
-								{dayjs(highlight.createdAt).isSame(new Date(), 'year')
-									? dayjs(highlight.createdAt).format('MMM D')
-									: dayjs(highlight.createdAt).format('MMMM D, YYYY')}
-							</Text>
-						</Breadcrumbs>
-
-						{hovered && !isBelowLgScreen && (
-							<Group gap="xxxs" pos="absolute" right={0} visibleFrom="lg">
-								<ItemsOptions size="sm" items={[highlight]} mode="highlights" />
-							</Group>
-						)}
-
-						{(!hovered || isBelowLgScreen) && (
-							<Box top={0} pos="absolute" right={0}>
-								<IconQuoteFilled
-									size={isAboveSmScreen ? 36 : 24}
-									color="var(--mantine-color-dimmed)"
-								/>
-							</Box>
-						)}
-					</Group>
-
-					<Text lineClamp={20} fz="md" maw="90%">
+					<Text lineClamp={20} className={classes.quote}>
 						{highlight?.segments
 							?.slice()
 							.reverse()
@@ -101,8 +91,14 @@ export const HighlightItem = ({ highlight }: HighlightItemProps) => {
 								<span key={index}>{segment.text}</span>
 							))}
 					</Text>
-				</Stack>
+				</Box>
 			</Group>
-		</Stack>
+
+			{hovered && !isBelowMdScreen && selectedItems.length === 0 && (
+				<Group gap={2} wrap="nowrap" className={classes.actions}>
+					<ItemsOptions size="sm" items={[highlight]} mode="highlights" />
+				</Group>
+			)}
+		</Box>
 	);
 };

@@ -1,5 +1,5 @@
 .root {
-	--checkbox-size-header: 26px;
+	--checkbox-size-header: 20px;
 
 	&[data-size='header'] {
 		.label {

@@ -1,11 +1,15 @@
 import { Popover, Box, Button } from '@mantine/core';
-import { ReactNode, CSSProperties } from 'react';
+import clsx from 'clsx';
+import { ReactNode, useEffect, useState } from 'react';
+
+import surface from '../readerSurface.module.css';
 
 import classes from './HighlightPopover.module.css';
 
 type HighlightPopoverProps = {
 	visible: boolean;
-	rect: DOMRect | null;
+	/** What the tooltip points at; measured again on every scroll so it stays with the text. */
+	anchor: { getBoundingClientRect: () => DOMRect } | null;
 	buttonLabel: string;
 	buttonIcon?: ReactNode;
 	onButtonClick: () => void;
@@ -13,25 +17,33 @@ type HighlightPopoverProps = {
 
 export const HighlightPopover = ({
 	visible,
-	rect,
+	anchor,
 	buttonLabel,
 	buttonIcon,
 	onButtonClick,
 }: HighlightPopoverProps) => {
-	if (!visible || !rect) {
+	const [, setTick] = useState(0);
+
+	useEffect(() => {
+		if (!visible) {
+			return;
+		}
+
+		const remeasure = () => setTick((tick) => tick + 1);
+		window.addEventListener('scroll', remeasure, true);
+		window.addEventListener('resize', remeasure);
+
+		return () => {
+			window.removeEventListener('scroll', remeasure, true);
+			window.removeEventListener('resize', remeasure);
+		};
+	}, [visible]);
+
+	const rect = visible ? anchor?.getBoundingClientRect() : undefined;
+	// No width means a highlight that was just removed from the page.
+	if (!rect || rect.width === 0 || rect.bottom < 0 || rect.top > window.innerHeight) {
 		return null;
 	}
-
-	const dropdownStyle: CSSProperties = {
-		left: rect.left + window.scrollX + rect.width / 2,
-		transform: 'translateX(-50%)',
-	};
-
-	const boxStyle: CSSProperties = {
-		top: rect.top + window.scrollY,
-		left: rect.left + window.scrollX + rect.width / 2,
-		transform: 'translateX(-50%)',
-	};
 
 	return (
 		<Popover
@@ -39,21 +51,29 @@ export const HighlightPopover = ({
 			withArrow
 			position="top"
 			withinPortal
-			styles={{ dropdown: dropdownStyle }}
+			portalProps={{ target: '#reader-root' }}
 			classNames={{
 				arrow: classes.popoverArrow,
-				dropdown: classes.popoverDropdown,
+				dropdown: clsx(surface.surface, classes.popoverDropdown),
 			}}
 			arrowSize={12}
 			radius="md"
 		>
 			<Popover.Target>
-				<Box style={boxStyle} className={classes.popoverContent} />
+				<Box
+					className={classes.popoverContent}
+					style={{
+						top: rect.top,
+						left: rect.left,
+						width: rect.width,
+						height: rect.height,
+					}}
+				/>
 			</Popover.Target>
 			<Popover.Dropdown data-highlight-popover>
 				<Button
-					variant="transparent"
-					color="white"
+					variant="subtle"
+					color="var(--mantine-color-text)"
 					size="compact-sm"
 					leftSection={buttonIcon}
 					onClick={onButtonClick}

@@ -1,16 +1,9 @@
 import { useMutation } from '@apollo/client/react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Group, Text, TextInput, ActionIcon, Stack, Box, Paper } from '@mantine/core';
+import { Group, Text, TextInput, ActionIcon, Stack, Box, Button } from '@mantine/core';
 import { useForm, schemaResolver } from '@mantine/form';
-import {
-	IconSearch,
-	IconEdit,
-	IconTrash,
-	IconCheck,
-	IconX,
-	IconGripVertical,
-} from '@tabler/icons-react';
+import { IconSearch, IconEdit, IconTrash, IconGripVertical } from '@tabler/icons-react';
 import { useEffect } from 'react';
 
 import { updateSavedQuerySchema } from '@inboxt/common';
@@ -83,14 +76,7 @@ export const EditableSavedQueryItem = ({
 	};
 
 	return (
-		<Paper
-			withBorder
-			p="sm"
-			radius="md"
-			ref={setNodeRef}
-			style={style}
-			shadow={isDragging ? 'md' : 'none'}
-		>
+		<Box ref={setNodeRef} style={style} px={14} py={8} bg="var(--app-surface)">
 			<Group wrap="nowrap" align="center" gap="sm">
 				{!isEditing && (
 					<Box
@@ -123,18 +109,18 @@ export const EditableSavedQueryItem = ({
 								/>
 
 								<Group justify="flex-end" gap="xs">
-									<ActionIcon type="submit" size={36} loading={updateLoading}>
-										<IconCheck size={18} />
-									</ActionIcon>
-
-									<ActionIcon
-										variant="default"
+									<Button
+										variant="subtle"
+										color="gray"
+										size="xs"
 										onClick={() => setIsEditing(false)}
-										size={36}
-										loading={updateLoading}
 									>
-										<IconX size={18} />
-									</ActionIcon>
+										Cancel
+									</Button>
+
+									<Button type="submit" size="xs" loading={updateLoading}>
+										Save
+									</Button>
 								</Group>
 
 								{error}
@@ -181,6 +167,6 @@ export const EditableSavedQueryItem = ({
 					</>
 				)}
 			</Group>
-		</Paper>
+		</Box>
 	);
 };

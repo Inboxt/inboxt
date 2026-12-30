@@ -11,6 +11,7 @@ import { Toaster } from 'sonner';
 
 import { AppThemeProvider } from '@inboxt/ui';
 
+import { ThemeColorSync } from '~components/ThemeColorSync';
 import { ContentSelectionProvider } from '~context/content-selection';
 import { client } from '~lib/graphql/client.ts';
 import { fetchRuntimeConfig, runtimeConfig } from '~lib/runtime-config';
@@ -31,12 +32,16 @@ import { SavedQueriesModal } from '~modals/SavedQueriesModal';
 import { StatsModal } from '~modals/StatsModal';
 import { VerifyEmailModal } from '~modals/VerifyEmailModal';
 
+import './hooks/usePwaInstall';
 import { router } from './router';
+import { appTheme } from './theme';
 
 // Only refetches queries actually left in an error state after the app resumes from the background.
 function registerVisibilityRefetch() {
 	document.addEventListener('visibilitychange', () => {
-		if (document.visibilityState !== 'visible') return;
+		if (document.visibilityState !== 'visible') {
+			return;
+		}
 
 		for (const observableQuery of client.getObservableQueries()) {
 			if (observableQuery.getCurrentResult().error) {
@@ -59,7 +64,8 @@ async function init() {
 	ReactDOM.createRoot(document.getElementById('root')!).render(
 		<StrictMode>
 			<ApolloProvider client={client}>
-				<AppThemeProvider>
+				<AppThemeProvider themeOverride={appTheme}>
+					<ThemeColorSync />
 					<ContentSelectionProvider>
 						<ModalsProvider
 							modals={{

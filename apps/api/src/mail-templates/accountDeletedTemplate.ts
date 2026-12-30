@@ -4,6 +4,7 @@ import alert from './elements/alert';
 import appHeader from './elements/appHeader';
 import baseStyles from './elements/baseStyles';
 import button from './elements/button';
+import card from './elements/card';
 import footer from './elements/footer';
 import header from './elements/header';
 
@@ -17,9 +18,8 @@ export const accountDeletedTemplate = ({ timestamp }: { timestamp: string }) => 
 	<mj-body>
 		${appHeader()}
 		
-		<mj-section>
-			<mj-column>
-				${header('🔒 Account deleted')}
+		${card(`
+				${header('Account deleted')}
 				
 				<mj-text>
 					As requested, your Inboxt account has been permanently deleted on ${timestamp}.
@@ -43,11 +43,10 @@ export const accountDeletedTemplate = ({ timestamp }: { timestamp: string }) => 
 				</mj-text>
 				
 				${button({
-					text: 'Create New Account',
+					text: 'Create new account',
 					url: `${process.env.APP_URL || process.env.API_URL}/auth?mode=signup`,
 				})}
-			</mj-column>
-		</mj-section>
+		`)}
 		
 		${footer()}
 	</mj-body>

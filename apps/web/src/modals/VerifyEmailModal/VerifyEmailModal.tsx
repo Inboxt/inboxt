@@ -1,5 +1,5 @@
 import { useMutation } from '@apollo/client/react';
-import { Button, Card, Stack, Text, TextInput } from '@mantine/core';
+import { Button, Stack, Text, TextInput, Box } from '@mantine/core';
 import { useForm, schemaResolver } from '@mantine/form';
 import { useInterval } from '@mantine/hooks';
 import { ContextModalProps } from '@mantine/modals';
@@ -61,7 +61,7 @@ export const VerifyEmailModal = ({ id, context }: ContextModalProps) => {
 		<Form onSubmit={form.onSubmit(handleVerifyEmail)} error={verifyEmailError}>
 			{({ error }) => (
 				<Stack gap="xl">
-					<Card>
+					<Box>
 						<Stack gap="md">
 							<Text size="sm">
 								We've sent you an email with a confirmation code. Please check your
@@ -70,7 +70,7 @@ export const VerifyEmailModal = ({ id, context }: ContextModalProps) => {
 							</Text>
 
 							<TextInput
-								label="Confirmation Code"
+								label="Confirmation code"
 								placeholder="XXXXX-XXXXX"
 								key={form.key('code')}
 								{...form.getInputProps('code')}
@@ -78,17 +78,16 @@ export const VerifyEmailModal = ({ id, context }: ContextModalProps) => {
 						</Stack>
 
 						{error}
-					</Card>
+					</Box>
 
 					<ButtonContainer>
 						<Button
-							variant="light"
-							color="text"
+							variant="default"
 							onClick={handleResendEmail}
 							loading={resendVerificationEmailLoading || verifyEmailLoading}
 							disabled={isCooldownActive}
 						>
-							{isCooldownActive ? `Send again in ${resendCooldown}s` : 'Resend Email'}
+							{isCooldownActive ? `Send again in ${resendCooldown}s` : 'Resend email'}
 						</Button>
 
 						<Button
